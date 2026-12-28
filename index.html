@@ -227,9 +227,10 @@ function build(i){
  S=[];CP=[];let x=-200,y=0;
  const to=(dx,ny,b)=>{S.push({a:x,b:y,c:x+dx,d:ny,br:b});x+=dx;y=ny};
  const g=160+i*6+(mode==='extreme'?65:0);
- const kick=b=>{for(let k=1;k<=32;k++)to(9,-110*(k/32)**1.8,b);to(12,-108,b);to(10,-98,b);to(8,-84,b)};
- const down=h=>{const y0=y;for(let k=1;k<=10;k++)to(24+h/8,y0*(1+Math.cos(k/10*Math.PI))/2)};
- const jump=d=>{x+=d-60;y=-36;to(8,-52);to(10,-64);to(12,-70);for(let k=1;k<=4;k++)to(20,-70-14*Math.sin(k/4*Math.PI));down(70)};
+ const markDirt=()=>{if(forestRoute)S[S.length-1].dirtJump=true};
+ const kick=b=>{for(let k=1;k<=32;k++){to(9,-110*(k/32)**1.8,b);markDirt()}to(12,-108,b);markDirt();to(10,-98,b);markDirt();to(8,-84,b);markDirt()};
+ const down=h=>{const y0=y;for(let k=1;k<=10;k++){to(24+h/8,y0*(1+Math.cos(k/10*Math.PI))/2);markDirt()}};
+ const jump=d=>{x+=d-60;y=-36;to(8,-52);markDirt();to(10,-64);markDirt();to(12,-70);markDirt();for(let k=1;k<=4;k++){to(20,-70-14*Math.sin(k/4*Math.PI));markDirt()}down(70)};
  to(200,0);
  const L=LV[i],forestRoute=[7,13,20,24,30,33,34].includes(i),seq=L[0]+'S'+L.slice(1)+L+(forestRoute?'MORW':'')+(i<10?L+'H':'')+(i>2?'G':'')+(i>9?'K':'')+(i>0?'R':'')+(i>6?'R':'');
  const RK=[];ROCK=RK;
@@ -239,7 +240,7 @@ function build(i){
   if(p=='S'){S.push({a:x,b:0,c:x+240,d:-60,br:1,sw:1,q:1,v:0});to(240,0)}
   if(p=='R'){const rock=()=>{RK.push(x+22);to(16,-16);to(14,-18);to(22,0)};to(150,0);rock();to(800,0);if(i>8)rock();to(260,0)}
   if(p=='H'){for(let k=1;k<=36;k++)to(20,-(18+i/2)*(1-Math.cos(k/12*2*Math.PI))/2)}
-  if(p=='B')for(let k=1;k<=18;k++)to(30,Math.sin(k/18*Math.PI)*20,1);
+  if(p=='B')for(let k=1;k<=18;k++){to(30,Math.sin(k/18*Math.PI)*20,1);S[S.length-1].river=true;}
   if(p=='J'){kick();jump(g)}
   if(p=='G'){kick();jump(g);to(480,0);kick();jump(g+30)}
   if(p=='U'){const h=60+i*2;for(let k=1;k<=16;k++)to(h/4,-h*(1-Math.cos(k/16*Math.PI))/2);to(180,-h);down(h*1.5)}
@@ -255,7 +256,7 @@ function build(i){
   }
   if(p=='W'){
    // Ponte/travessia de madeira com tábuas visíveis e colisão normal.
-   for(let k=0;k<12;k++){to(28,0,1);S[S.length-1].wood=true}
+   for(let k=0;k<12;k++){to(28,0,1);S[S.length-1].wood=true;S[S.length-1].river=true}
    to(130,0);
   }
   if(p=='K'){for(let k=0;k<4;k++)to(30,0,1);kick(1);jump(g);for(let k=0;k<5;k++)to(30,0,1)}
@@ -360,12 +361,11 @@ function draw(){
  const t=clock/22,n=(t|0)%3,f=Math.max(0,(t%1)*2-1),col=SKY[n].map((c,i)=>mix(c,SKY[(n+1)%3][i],f));
  const sky=X.createLinearGradient(0,0,0,H*.75);col.forEach((c,i)=>sky.addColorStop(i/2,c));X.fillStyle=sky;X.fillRect(0,0,W,H);
  const sc=w?w[0].x:0;
- // Cenários separados: montanhas nas trilhas abertas; floresta somente em fases selecionadas.
- const forestRoute=FOREST_LEVELS.has(cur),forestStart=1050,inForest=forestRoute&&sc>=forestStart;
- dot(W*.14,H*.33,34,'#ffffff22');dot(W*.14,H*.33,16,'#fffbe6');
+ // A trilha entra na mata depois do portal: a partir daí não há céu aberto nem serras.
+ const forestRoute=FOREST_LEVELS.has(cur),forestStart=650,inForest=forestRoute&&sc>=forestStart;
  if(!inForest){
-  // Fundo ORIGINAL de serras do jogo: silhuetas contínuas e recortadas.
-  // Mantém as montanhas onduladas da primeira versão, sem árvores misturadas.
+  dot(W*.14,H*.33,34,'#ffffff22');dot(W*.14,H*.33,16,'#fffbe6');
+  // Mantém o fundo de serras original nas áreas abertas.
   for(let layer=0;layer<3;layer++){
    const par=.08+layer*.1,base=H*(.54+layer*.1);
    X.fillStyle=mix(col[2],DARK,.25+layer*.2);X.beginPath();X.moveTo(0,H);
@@ -377,26 +377,46 @@ function draw(){
    X.lineTo(W,H);X.closePath();X.fill();
   }
  }else{
-  // Floresta fechada: árvores e copas ocupam o fundo inteiro; nenhuma montanha aparece.
+  // Interior da mata: copa fechada, troncos em camadas e vegetação no chão.
+  X.fillStyle='#101b13';X.fillRect(0,0,W,H);
+  // copa contínua no alto, sem horizonte de montanhas
+  X.fillStyle='#183d22';X.fillRect(0,0,W,H*.23);
+  for(let k=0;k<Math.ceil(W/42)+3;k++){
+   const x=((k*42-(sc*.12)%42)+W+42)%(W+42)-21;
+   X.fillStyle=k%2?'#24552a':'#1b4825';
+   X.beginPath();X.arc(x,H*.12,34+(k%3)*7,0,Math.PI*2);X.arc(x+22,H*.16,28,0,Math.PI*2);X.fill();
+  }
+  // árvores altas e escuras, com troncos e galhos visíveis
   for(let layer=0;layer<3;layer++){
-   const spacing=76+layer*42,par=.24+layer*.13,off=(sc*par)%spacing;
+   const spacing=74+layer*38,par=.18+layer*.13,off=(sc*par)%spacing;
    for(let tx=-spacing;tx<W+spacing;tx+=spacing){
-    const xx=tx-off,base=H*(.78+layer*.045),seed=Math.floor((tx+off+sc*par)/spacing),ht=145+Math.abs((seed*37+layer*19)%95);
-    X.fillStyle=['#183c31','#102d27','#081e1b'][layer];
-    X.fillRect(xx-7,base-ht*.28,14,ht*.78);
-    X.beginPath();X.moveTo(xx,base-ht);X.lineTo(xx-ht*.43,base-ht*.42);X.lineTo(xx-ht*.23,base-ht*.45);X.lineTo(xx-ht*.5,base-ht*.05);X.lineTo(xx+ht*.5,base-ht*.05);X.lineTo(xx+ht*.23,base-ht*.45);X.lineTo(xx+ht*.43,base-ht*.42);X.closePath();X.fill();
+    const xx=tx-off,base=H*(.78+layer*.055),seed=Math.floor((tx+off+sc*par)/spacing),ht=145+Math.abs((seed*37+layer*19)%95);
+    const trunk=layer===0?'#60421f':layer===1?'#49351c':'#302718';
+    X.strokeStyle=trunk;X.lineWidth=layer===0?15:layer===1?11:8;X.lineCap='round';
+    X.beginPath();X.moveTo(xx,base);X.lineTo(xx-3,base-ht*.55);X.lineTo(xx-12,base-ht*.82);X.stroke();
+    X.lineWidth=5;X.beginPath();X.moveTo(xx-5,base-ht*.55);X.lineTo(xx-28,base-ht*.72);X.moveTo(xx-2,base-ht*.66);X.lineTo(xx+22,base-ht*.84);X.stroke();
+    X.fillStyle=layer===0?'#214b27':layer===1?'#193d23':'#15331f';
+    X.beginPath();X.arc(xx-12,base-ht*.86,34+layer*5,0,Math.PI*2);X.arc(xx+18,base-ht*.91,30+layer*4,0,Math.PI*2);X.arc(xx,base-ht,27+layer*4,0,Math.PI*2);X.fill();
    }
   }
-  X.fillStyle='#0b241f55';X.fillRect(0,0,W,H);
+  // moitas e samambaias fecham a linha do chão
+  X.fillStyle='#173c20';X.fillRect(0,H*.76,W,H*.24);
+  for(let x=0;x<W+30;x+=24){
+   const y=H*.78+(x%5)*2;
+   X.fillStyle=x%2?'#28632d':'#1d5127';
+   X.beginPath();X.arc(x,y,16,Math.PI,Math.PI*2);X.arc(x+12,y+3,13,Math.PI,Math.PI*2);X.fill();
+  }
  }
- // Placa de entrada aparece antes da transição; depois dela o cenário vira somente floresta.
- if(forestRoute&&sc>420&&sc<forestStart+220){
-  const sx=W*.72-(sc-420)*.52,sy=H*.56;
-  if(sx>-170&&sx<W+30){
-   X.fillStyle='#49311f';X.fillRect(sx-4,sy,8,H*.20);
-   X.fillStyle='#f4e7c5';X.strokeStyle='#382719';X.lineWidth=4;X.fillRect(sx-92,sy-46,184,46);X.strokeRect(sx-92,sy-46,184,46);
-   X.fillStyle='#263c2c';X.font='900 12px system-ui,sans-serif';X.textAlign='center';X.fillText('ENTRADA DA',sx,sy-28);X.fillText('FLORESTA',sx,sy-12);
-   X.textAlign='start';
+ // Portal natural de cipós e folhas na entrada da mata.
+ if(forestRoute&&sc>250&&sc<forestStart+180){
+  const sx=W*.70-(sc-250)*.72,sy=H*.70;
+  if(sx>-180&&sx<W+40){
+   X.lineCap='round';X.strokeStyle='#49351d';X.lineWidth=13;
+   X.beginPath();X.moveTo(sx-78,sy+30);X.bezierCurveTo(sx-104,sy-38,sx-78,sy-126,sx,sy-132);X.bezierCurveTo(sx+78,sy-126,sx+104,sy-38,sx+78,sy+30);X.stroke();
+   X.strokeStyle='#286332';X.lineWidth=7;X.beginPath();X.moveTo(sx-78,sy+30);X.bezierCurveTo(sx-104,sy-38,sx-78,sy-126,sx,sy-132);X.bezierCurveTo(sx+78,sy-126,sx+104,sy-38,sx+78,sy+30);X.stroke();
+   for(let j=0;j<13;j++){const side=j%2?1:-1,yy=sy-12-(j*13);X.fillStyle=j%3?'#347d35':'#5a9b3e';X.beginPath();X.ellipse(sx+side*(70-Math.abs(yy-sy)*.42),yy,13,6,side*.7,0,Math.PI*2);X.fill();}
+   X.fillStyle='#f2e8cf';X.strokeStyle='#49351d';X.lineWidth=3;X.fillRect(sx-66,sy-58,132,31);X.strokeRect(sx-66,sy-58,132,31);
+   X.fillStyle='#244b27';X.font='900 11px system-ui,sans-serif';X.textAlign='center';X.fillText('ENTRADA DA MATA',sx,sy-38);X.textAlign='start';
   }
  }
  if(!w)return;
@@ -407,11 +427,15 @@ function draw(){
  for(const q of S){
   if(q.c<cx||q.a>cx+W/s)continue;
   if(q.sw){X.fillStyle=DARK;X.beginPath();X.moveTo(q.a+100,0);X.lineTo(q.a+120,-33);X.lineTo(q.a+140,0);X.fill();line(DARK,13,[q.a,q.b+6],[q.c,q.d+6]);line('#c98a5a',2,[q.a,q.b],[q.c,q.d])}
-  else if(q.br){line('#5b3827',12,[q.a,q.b+4],[q.c-4,q.d+4]);line('#d49a5d',3,[q.a,q.b],[q.c-4,q.d]);for(let bx=q.a+8;bx<q.c-5;bx+=24){line('#f0bd78',3,[bx,q.b+1],[bx+8,q.d+1]);line('#5b3827',3,[bx,q.b-2],[bx,q.b-22]);line('#5b3827',3,[bx,q.b-22],[bx+24,q.d-22])}}
-  else{X.fillStyle=q.mud?'#493326':DARK;X.beginPath();X.moveTo(q.a,q.b);X.lineTo(q.c+1,q.d);X.lineTo(q.c+1,900);X.lineTo(q.a,900);X.fill();line(q.mud?'#69452f':DARK,q.mud?6:4,[q.a,q.b],[q.c,q.d]);
+  else if(q.br){
+   if(q.river){X.fillStyle='#176b83';X.beginPath();X.moveTo(q.a,-2);X.lineTo(q.c,-2);X.lineTo(q.c,105);X.lineTo(q.a,105);X.closePath();X.fill();for(let wx=q.a+8;wx<q.c;wx+=34)line('#62c5d0',2,[wx,24+Math.sin(wx*.08)*3],[wx+17,24+Math.sin(wx*.08)*3]);}
+   line('#5b3827',12,[q.a,q.b+4],[q.c-4,q.d+4]);line('#d49a5d',3,[q.a,q.b],[q.c-4,q.d]);for(let bx=q.a+8;bx<q.c-5;bx+=24){line('#f0bd78',3,[bx,q.b+1],[bx+8,q.d+1]);line('#5b3827',3,[bx,q.b-2],[bx,q.b-22]);line('#5b3827',3,[bx,q.b-22],[bx+24,q.d-22])}
+  }
+  else{const dirt=!!q.dirtJump;const ground=q.mud?'#493326':q.root?'#493326':dirt?'#684126':DARK;X.fillStyle=ground;X.beginPath();X.moveTo(q.a,q.b);X.lineTo(q.c+1,q.d);X.lineTo(q.c+1,900);X.lineTo(q.a,900);X.fill();line(q.mud?'#69452f':q.root||dirt?'#9b6738':DARK,q.mud||q.root||dirt?6:4,[q.a,q.b],[q.c,q.d]);
    if(q.mud){line('#8a603e',2,[q.a+2,q.b+4],[q.c-2,q.d+4]);}
    if(q.root){line('#7b5636',5,[q.a,q.b-2],[q.c,q.d-2]);line('#b18450',2,[q.a+2,q.b-4],[q.c-2,q.d-4]);}
-   for(let x=q.a;x<q.c;x+=7){const y=q.b+(q.d-q.b)*(x-q.a)/(q.c-q.a);line(q.mud?'#513725':DARK,2,[x,y],[x+2,y-5])}}
+   if(dirt){for(let dx=q.a+8;dx<q.c;dx+=20){const dy=q.b+(q.d-q.b)*(dx-q.a)/(q.c-q.a);line('#b77b45',2,[dx,dy+5],[dx+8,dy+2]);}}
+   for(let x=q.a;x<q.c;x+=7){const y=q.b+(q.d-q.b)*(x-q.a)/(q.c-q.a);line(q.mud||q.root||dirt?'#513725':DARK,2,[x,y],[x+2,y-5])}}
  }
  for(const r of ROCK){X.fillStyle=DARK;X.beginPath();X.moveTo(r-18,2);X.lineTo(r-10,-17);X.lineTo(r+3,-23);X.lineTo(r+17,2);X.fill();line('#ffb02e',2,[r-10,-17],[r+3,-23])}
  X.save();X.translate(150,0);X.transform(1,-.08,0,1,0,0);
@@ -440,24 +464,26 @@ function draw(){
  line(DARK,8,[4,-62+z],[9,-69+z]);
  X.fillStyle=DARK;X.beginPath();X.moveTo(1,-69+z);X.bezierCurveTo(-5,-88+z,10,-95+z,19,-88+z);X.lineTo(33,-80+z);X.lineTo(22,-80+z);X.lineTo(23,-75+z);X.lineTo(28,-69+z);X.lineTo(24,-62+z);X.lineTo(9,-64+z);X.closePath();X.fill();
  line('#ffffffcc',2.5,[15,-79+z],[21,-78+z]);
- // Óculos de motocross em perfil lateral 2D: meia lente grande e tira visível.
+ // Óculos de motocross em perfil lateral 2D, proporcional ao capacete.
+ // Reduzimos o conjunto inteiro (lente, armação e elástico) sem alterar o desenho.
  const selectedGoggle=GOGGLES[save.goggles||0].color;
  const gc=selectedGoggle==='url'?'#ff4d9d':selectedGoggle;
- // Elástico passa para trás do capacete; não atravessa o rosto como uma linha solta.
- X.lineCap='round';X.strokeStyle='#101010';X.lineWidth=10;X.beginPath();X.moveTo(5,-79+z);X.lineTo(-10,-82+z);X.stroke();
- X.strokeStyle=gc;X.lineWidth=6;X.beginPath();X.moveTo(4,-80+z);X.lineTo(-10,-83+z);X.stroke();
- // Apenas a metade lateral do óculos aparece no side-view, com lente curva e grande.
+ X.save();X.translate(13,-80+z);X.scale(.66,.66);X.translate(-13,80-z);
+ // Elástico estreito, acompanhando a lateral do capacete.
+ X.lineCap='round';X.strokeStyle='#101010';X.lineWidth=6;X.beginPath();X.moveTo(5,-79+z);X.lineTo(-10,-82+z);X.stroke();
+ X.strokeStyle=gc;X.lineWidth=3.5;X.beginPath();X.moveTo(4,-80+z);X.lineTo(-10,-83+z);X.stroke();
+ // Meia lente curva visível no perfil 2D, menor e encaixada junto ao capacete.
  const lens=X.createLinearGradient(9,-89+z,34,-72+z);
  lens.addColorStop(0,'#f7a4d8');lens.addColorStop(.34,gc);lens.addColorStop(.72,'#55d9ed');lens.addColorStop(1,'#ffd36b');
- X.fillStyle='#111';X.strokeStyle='#111';X.lineWidth=5;X.beginPath();
+ X.fillStyle='#111';X.strokeStyle='#111';X.lineWidth=4;X.beginPath();
  X.moveTo(7,-88+z);X.quadraticCurveTo(20,-94+z,34,-85+z);
  X.lineTo(33,-75+z);X.quadraticCurveTo(20,-69+z,8,-77+z);X.closePath();X.fill();
- X.fillStyle=lens;X.strokeStyle=gc;X.lineWidth=3;X.beginPath();
+ X.fillStyle=lens;X.strokeStyle=gc;X.lineWidth=2.2;X.beginPath();
  X.moveTo(8,-87+z);X.quadraticCurveTo(20,-92+z,32,-84+z);
  X.lineTo(31,-76+z);X.quadraticCurveTo(20,-71+z,9,-78+z);X.closePath();X.fill();X.stroke();
- // Reflexo da lente e pequeno encaixe lateral da armação.
- X.strokeStyle='#ffffffcc';X.lineWidth=2;X.beginPath();X.moveTo(13,-85+z);X.quadraticCurveTo(20,-88+z,26,-84+z);X.stroke();
- X.fillStyle='#252525';X.beginPath();X.arc(8,-81+z,3.2,0,Math.PI*2);X.fill();
+ // Reflexo discreto e pequeno encaixe lateral da armação.
+ X.strokeStyle='#ffffffcc';X.lineWidth=1.5;X.beginPath();X.moveTo(13,-85+z);X.quadraticCurveTo(20,-88+z,26,-84+z);X.stroke();
+ X.fillStyle='#252525';X.beginPath();X.arc(8,-81+z,2.5,0,Math.PI*2);X.fill();
  X.restore();
 }
 let AC,mute=false,odo=0;
