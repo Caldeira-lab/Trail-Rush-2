@@ -18,7 +18,7 @@ button{font:inherit;border:0;border-radius:14px;background:var(--ac);color:#fff;
 .c button{width:80px;height:80px;font-size:30px;opacity:.85;touch-action:none}
 .c button.on{opacity:1;transform:scale(.93)}
 #l{left:10px;flex-direction:column}#r{right:10px}
-#r button{font-size:14px}
+#r button{font-size:14px}#r #trickButton{background:#ff6500;border:3px solid #fff;color:#fff;font-size:24px!important;font-weight:1000}
 #hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;color:#173226}
 #hud button{padding:8px 14px}
 #m{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:20px;text-align:center}
@@ -201,16 +201,16 @@ html,body{background:#fff;color:#151515;font-family:Arial,Helvetica,sans-serif}
 <canvas id="cv"></canvas>
 <div id="hud"><button id="menu">Fases</button><span id="info"></span><button id="snd">Som: sim</button><button id="again">Reiniciar</button></div>
 <div class="c" id="l"><button data-k="up" aria-label="Empinar">↶</button><button data-k="down" aria-label="Inclinar para frente">↷</button></div>
-<div class="c" id="r"><button data-k="brake" aria-label="Freio">⊘</button><button data-k="gas" aria-label="Pedal">●</button></div>
+<div class="c" id="r"><button data-k="brake" aria-label="Freio">⊘</button><button data-k="gas" aria-label="Pedal">●</button><button id="trickButton" aria-label="Manobra">M</button></div>
 <div id="m">
 <div id="brand"><img class="brand-logo" src="logo-trail-rush.png" alt="Símbolo Trail Rush"><span>TRAIL <b>RUSH</b></span></div><div id="tagline">DOMINE A MONTANHA</div>
-<div id="menuStats"><span class="stat" id="coinStat">◆ 0 moedas</span><span class="stat" id="progressStat">0 / 40 fases</span></div>
+<div id="menuStats"><span class="stat" id="pointStat">★ 0 pontos</span><span class="stat" id="coinStat">◆ 0 moedas</span><span class="stat" id="progressStat">0 / 40 fases</span></div><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px auto 12px"><button class="action primary" id="convertPoints">TROCAR PONTOS POR MOEDAS · 10:1</button></div>
 <div id="menuTabs"><button id="tabPlay" class="active">JOGAR</button><button id="tabGarage">GARAGEM</button><button id="tabChallenges">DESAFIOS</button></div>
 <div id="modeSelect"><button data-mode="career" class="selected">CARREIRA</button><button data-mode="time">CONTRA O TEMPO</button><button data-mode="extreme">EXTREMO</button></div>
-<div id="hint">Escolha uma fase. Ganhe estrelas, moedas e desbloqueie equipamentos.</div>
+<div id="hint">Faça manobras para ganhar pontos, troque por moedas e personalize seu equipamento.</div>
 <div id="lv"></div>
-<div id="garage" hidden><h2>GARAGEM</h2><div id="bikePreview">🚵</div><div id="bikeName">MTB Trail</div><div id="bikeStats"></div><div id="garageControls"><button id="prevBike">◀</button><button id="nextBike">▶</button></div><h3>Bicicletas</h3><div id="garageItems"></div><h3>Óculos de enduro</h3><div id="goggleItems" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div><p style="font-size:12px;color:#ffffffa8">Itens cosméticos podem ser desbloqueados jogando e acumulando moedas.</p></div>
-<div id="challengePanel" hidden><h2>DESAFIOS DA MONTANHA</h2><p>Complete fases sem cair, conquiste estrelas e supere seus próprios recordes.</p><div id="challengeText"></div><button class="action primary" id="challengePlay">JOGAR PRÓXIMA FASE</button></div>
+<div id="garage" hidden><h2>GARAGEM</h2><div id="bikePreview">🚵</div><div id="bikeName">MTB Trail</div><div id="bikeStats"></div><div id="garageControls"><button id="prevBike">◀</button><button id="nextBike">▶</button></div><h3>Bicicletas</h3><div id="garageItems"></div><h3>Capacetes · 1.000 moedas</h3><div id="helmetItems" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div><h3>Óculos · 2.000 moedas</h3><div id="goggleItems" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div><h3>Outros acessórios</h3><div id="accessoryItems" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div><p style="font-size:12px;color:#ffffffa8">Personalize o visual usando moedas conquistadas com suas manobras.</p></div>
+<div id="challengePanel" hidden><h2>DESAFIOS DA MONTANHA</h2><p>Complete desafios especiais para conquistar estrelas e supere seus próprios recordes.</p><div id="challengeText"></div><button class="action primary" id="challengePlay">JOGAR PRÓXIMA FASE</button></div>
 <p>Arraste para o lado. ● pedala, ⊘ freia, ↶ ↷ inclinam. Evite bater a cabeça ou cair na água.</p>
 </div>
 <div id="win" hidden><div id="conf"></div><div id="res"></div><button id="next">Próxima fase</button> <button id="back">Fases</button></div></div>
@@ -218,11 +218,15 @@ html,body{background:#fff;color:#151515;font-family:Arial,Helvetica,sans-serif}
 const $=i=>document.getElementById(i),cv=$('cv'),X=cv.getContext('2d');
 // J rampa+rio, B ponte, H morrinhos, U subida e descida, T mesa de salto, K ponte quebrada
 const LV=['JB','JH','JTB','JGB','HJTG','UKG','JGJT','GKUJ','TGHKB','UGKJ','GTKHU','KGBJT','HGKUGT','KKTGH','GUGKTB','TKGHKG','KGUKTGB','GKGTKUG','KTGKGUKG','GKTKGUKTGK','KGJTKR','GKTJHG','TKGUKJ','KJTGKRG','GKGJTKU','TKRKJGT','KUGTKJRG','GJTKRGUK','KKJTGUKR','GKTJRGKUG','TKGUKJRGKT','KRGJTKUGKJ','GKTKJRGUKTG','KJRGKTUGKJTG','GUKRKTJGGK','TKJRGUKGTKG','KRGJTKUGKJTGK','GKTKRGUJTKGJ','KJTGUKRGKTJUG','GKRJTKUGKJTGK'];
-let save={n:0,t:[],coins:0,bike:0,goggles:0};try{save={...save,...JSON.parse(localStorage.mtb)}}catch(e){}
-const BIKES=[{name:'MTB Trail',price:0,color:'#ff6a1a',accel:.055,max:4.6,stats:['Equilibrada','Controle 3/5','Suspensão 3/5']},{name:'Enduro Pro',price:90,color:'#23a6d5',accel:.058,max:4.8,stats:['Trilhas técnicas','Controle 4/5','Suspensão 4/5']},{name:'Downhill X',price:160,color:'#d83c45',accel:.052,max:5.25,stats:['Descidas rápidas','Velocidade 5/5','Suspensão 5/5']},{name:'Freeride Neon',price:230,color:'#a4df35',accel:.06,max:4.9,stats:['Saltos e manobras','Controle 4/5','Agilidade 5/5']},{name:'Summit Edition',price:350,color:'#b78aff',accel:.062,max:5.2,stats:['Edição especial','Velocidade 5/5','Controle 5/5']}];
-const GOGGLES=[{name:'Laranja',color:'#ff7628',price:0},{name:'Azul',color:'#39b9ff',price:35},{name:'Verde neon',color:'#a5ed35',price:50},{name:'Roxo',color:'#bd83ff',price:65},{name:'Vermelho',color:'#ff4055',price:80},{name:'Rainbow',color:'url',price:120}];
-let mode='career';
-const K={},R=17;let airT=0,ROCK=[],ped=0,falls=0,sus=0,sv=0,hop=false,clock=0;let cur=0,S,CP,end,w,time,cp,run=false,dead=0,spin,last,air;
+let save={n:0,t:[],coins:0,points:0,bike:0,goggles:0,helmets:0};try{save={...save,...JSON.parse(localStorage.mtb)}}catch(e){}
+save.points=Math.max(0,Number(save.points)||0);save.coins=Math.max(0,Number(save.coins)||0);
+const BIKES=[{name:'MTB Trail',price:0,color:'#ff6a1a',accel:.055,max:4.6,stats:['Equilibrada','Controle 3/5','Suspensão 3/5']},{name:'Enduro Pro',price:10000,color:'#23a6d5',accel:.058,max:4.8,stats:['Trilhas técnicas','Controle 4/5','Suspensão 4/5']},{name:'Downhill X',price:10000,color:'#d83c45',accel:.052,max:5.25,stats:['Descidas rápidas','Velocidade 5/5','Suspensão 5/5']},{name:'Freeride Neon',price:10000,color:'#a4df35',accel:.06,max:4.9,stats:['Saltos e manobras','Controle 4/5','Agilidade 5/5']},{name:'Summit Edition',price:10000,color:'#b78aff',accel:.062,max:5.2,stats:['Edição especial','Velocidade 5/5','Controle 5/5']}];
+const GOGGLES=[{name:'Laranja',color:'#ff7628',price:0},{name:'Azul',color:'#39b9ff',price:2000},{name:'Verde neon',color:'#a5ed35',price:2000},{name:'Roxo',color:'#bd83ff',price:2000},{name:'Vermelho',color:'#ff4055',price:2000},{name:'Rainbow',color:'url',price:2000}];
+const HELMETS=[{name:'Branco motocross',color:'#f2f2f2',price:0},{name:'Preto',color:'#202020',price:1000},{name:'Laranja',color:'#ff7628',price:1000},{name:'Azul',color:'#287cc7',price:1000},{name:'Vermelho',color:'#d83c45',price:1000},{name:'Verde',color:'#69a84f',price:1000}];
+const ACCESSORIES=[{name:'Luvas',price:500},{name:'Camisa',price:1500},{name:'Calça',price:1500},{name:'Adesivos da bike',price:750},{name:'Rodas especiais',price:2000}];
+let mode='career',challengeRun=false;
+const K={},R=17;let airT=0,ROCK=[],ped=0,falls=0,sus=0,sv=0,hop=false,clock=0;
+let trick=null,trickPending=null,trickCooldown=0,successfulTricks=0,combo=0,lastAirFrames=0;let cur=0,S,CP,end,w,time,cp,run=false,dead=0,spin,last,air;
 function build(i){
  S=[];CP=[];let x=-200,y=0;
  const to=(dx,ny,b)=>{S.push({a:x,b:y,c:x+dx,d:ny,br:b});x+=dx;y=ny};
@@ -238,7 +242,7 @@ function build(i){
  for(const p of seq){
   if(i<5||n++%(i<5?2:3)==0)CP.push(x+30);to(300,0);for(let k=1;k<=12;k++)to(20,-9*(1-Math.cos(k/6*Math.PI)));to(220,0);
   if(p=='S'){S.push({a:x,b:0,c:x+240,d:-60,br:1,sw:1,q:1,v:0});to(240,0)}
-  if(p=='R'){const rock=()=>{RK.push(x+22);to(16,-16);to(14,-18);to(22,0)};to(150,0);rock();to(800,0);if(i>8)rock();to(260,0)}
+  if(p=='R'){const rock=(large=false)=>{RK.push({x:x+22,r:large?25:11,large,vx:0,roll:0,active:false});to(large?34:16,large?-26:-16);to(large?30:14,large?-30:-18);to(large?38:22,0)};to(150,0);rock(i>12);to(800,0);if(i>8)rock(i>18);to(260,0)}
   if(p=='H'){for(let k=1;k<=36;k++)to(20,-(18+i/2)*(1-Math.cos(k/12*2*Math.PI))/2)}
   if(p=='B')for(let k=1;k<=18;k++){to(30,Math.sin(k/18*Math.PI)*20,1);S[S.length-1].river=true;}
   if(p=='J'){kick();jump(g)}
@@ -267,11 +271,34 @@ function spawn(x){
  sus=0;sv=0;airT=0;for(const s of S)if(s.sw){s.q=1;s.v=0;s.b=0;s.d=-60}
  w=[0,58].map(o=>({x:x+o,y:-R,px:x+o,py:-R,g:0}));dead=0;spin=0;air=0;last=0;
 }
-function start(i){$('win').hidden=true;cur=i;build(i);cp=CP[0];falls=0;spawn(cp);time=0;run=true;$('m').hidden=true}
+function start(i){$('win').hidden=true;cur=i;build(i);cp=CP[0];falls=0;spawn(cp);time=0;run=true;trick=null;trickPending=null;trickCooldown=0;combo=0;$('m').hidden=true}
 function near(px,py,s){
  const dx=s.c-s.a,dy=s.d-s.b,l=Math.hypot(dx,dy),t=((px-s.a)*dx+(py-s.b)*dy)/(l*l),nx=dy/l,ny=-dx/l;
  return{t,nx,ny,d:(px-s.a)*nx+(py-s.b)*ny}
 }
+const TRICKS=['NO FOOT','NO HAND','WHIP','TABLE'];
+function requestTrick(){
+ if(!run||dead||!airT||trickPending||trickCooldown>0)return;
+ // Context: manobras mais simples em voos curtos; todas ficam disponíveis em saltos maiores.
+ const pool=airT<35?['NO FOOT','TABLE']:airT<75?TRICKS:TRICKS;
+ const name=pool[Math.floor(Math.random()*pool.length)];
+ trickPending={name,started:0,duration:3,peak:false};
+ trick=trickPending;trickCooldown=1;
+ $('info').textContent='MANOBRA: '+name;
+}
+function finishTrick(valid){
+ if(!trickPending)return;
+ if(valid){
+   const base=1000;const bonus=Math.min(1500,Math.max(0,Math.floor((lastAirFrames/120-0.7)*250)));
+   combo++;const total=Math.round((base+bonus)*(1+Math.min(combo-1,3)*0.25));
+   save.points=(save.points||0)+total;successfulTricks++;
+   $('pointStat').textContent='★ '+save.points.toLocaleString('pt-BR')+' pontos';
+   persist();
+   lastTrickScore=total;trickMessage=`${trickPending.name} · +${total.toLocaleString('pt-BR')} PTS`;
+ }else{combo=0;trickMessage='MANOBRA NÃO CONFIRMADA';}
+ trickPending=null;trickCooldown=0.45;
+}
+let lastTrickScore=0,trickMessage='';
 function step(){
  if(dead){if(--dead==0)spawn(cp);return}
  const [a,b]=w;
@@ -298,6 +325,20 @@ function step(){
   if(K.brake)v=v>-1.2?v-.04:v*.98;
   p.px=p.x-tx*v;p.py=p.y-ty*v;
  }
+ // Pedras soltas: as pequenas se deslocam sob as rodas; blocos grandes rolam pela descida.
+ for(const rock of ROCK){
+  const nearBike=w.some(p=>Math.abs(p.x-rock.x)<rock.r+R+9&&Math.abs(p.y)<rock.r+R+18);
+  if(nearBike){
+   rock.active=true;
+   if(rock.large)rock.vx=Math.min(2.4,rock.vx+.035);
+   else rock.vx=Math.min(1.25,rock.vx+.08);
+  }
+  if(rock.active){
+   rock.x+=rock.vx;
+   rock.roll+=rock.vx/(rock.r||1);
+   rock.vx*=rock.large?.992:.94;
+  }
+ }
  ux=b.x-a.x;uy=b.y-a.y;l=Math.hypot(ux,uy);const c=(l-58)/l/2;
  if(hop&&!K.down&&sus>5&&(a.g||b.g)){a.py+=2.2;b.py+=2.2}hop=K.down;
  sv+=((K.down?10:0)-sus)*.012-sv*.12;sus+=sv;
@@ -306,43 +347,57 @@ function step(){
  const ang=Math.atan2(uy,ux);
  if(!a.g&&!b.g){if(air){let d=ang-last;d=Math.atan2(Math.sin(d),Math.cos(d));spin+=d}air=1}
  else{if(Math.abs(spin)>5.2)time=Math.max(0,time-1);spin=0;air=0}
- last=ang;airT=a.g||b.g?0:airT+1;
+ last=ang;
+ const wasAir=airT>0;
+ if(wasAir)lastAirFrames=airT;
+ airT=a.g||b.g?0:airT+1;
+ if(trickPending){trickPending.started+=1/120;if(trickPending.started>=1.5)trickPending.peak=true;}
+ if(wasAir&&(a.g||b.g)&&trickPending)finishTrick(true);
+ if(wasAir&&(a.g||b.g)&&!trickPending)combo=0;
+ if(trickCooldown>0)trickCooldown=Math.max(0,trickCooldown-1/120);
  const hx=(a.x+b.x)/2+uy/l*60,hy=(a.y+b.y)/2-ux/l*60;
  for(const s of S){if(hx<s.a||hx>s.c)continue;const n=near(hx,hy,s);if(n.d<6&&n.d>-20)dead=90}
- if(a.y>55||b.y>55)dead=90;
+ if(a.y>55||b.y>55){if(trickPending)finishTrick(false);dead=90;}
  time+=1/120;
  for(const c of CP)if(a.x>c&&c>cp&&(a.g||b.g))cp=c;
  if(a.x>end&&!dead)win();
 }
 const NM=['Primeiro Pulo','Ponte Velha','Gangorra','Rio Fundo','Pedreira','Vale Seco','Duplo Salto','Mata Fechada','Ponte Quebrada','Pedra Lisa','Cachoeira','Penhasco','Serra Alta','Lama Solta','Garganta','Fim de Tarde','Precipício','Noite Caindo','Última Ponte','O Pico','Raízes Selvagens','Trilha do Lobo','Ponte Suspensa','Pedreira Extrema','Floresta Profunda','Salto da Águia','Vale da Neblina','Madeira Quebrada','Parede de Pedra','Tempestade','Abismo Verde','Trilha Insana','Cânion de Madeira','Raízes Gigantes','Lama Mortal','Noite na Serra','Pico Congelado','A Última Descida','Lenda do Enduro','Mestre da Montanha'];
 function win(){
- run=false;const st=falls==0?3:falls<4?2:1;save.s=save.s||[];save.s[cur]=Math.max(st,save.s[cur]||0);
+ run=false;const st=(save.s||[])[cur]||0;
  if(!save.t[cur]||time<save.t[cur])save.t[cur]=time;
- save.n=Math.max(save.n,Math.min(39,cur+1));save.coins=(save.coins||0)+15+st*5+(mode==='extreme'?15:0);
- try{localStorage.mtb=JSON.stringify(save)}catch(e){}
+ save.n=Math.max(save.n,Math.min(39,cur+1));
+ let starEarned=0;if(challengeRun&&falls===0){save.s=save.s||[];if(!save.s[cur]){save.s[cur]=1;starEarned=1;}}challengeRun=false;
+ if(trickPending)finishTrick(false);
+ persist();
  $('win').hidden=false;$('next').hidden=cur==39;
- $('res').innerHTML=`<h2>${cur<39?'Fase '+(cur+1)+' concluída!':'VOCÊ DOMINOU A MONTANHA!'}</h2><div style="font-size:48px;color:#ffb02e">${'★'.repeat(st)+'☆'.repeat(3-st)}</div><p>${time.toFixed(1)} s · ${falls} queda(s) · +${15+st*5+(mode==='extreme'?15:0)} moedas</p>`;
+ $('res').innerHTML=`<h2>${cur<39?'Fase '+(cur+1)+' concluída!':'VOCÊ DOMINOU A MONTANHA!'}</h2><div style="font-size:32px;color:#ffb02e">${'★'.repeat(st)+'☆'.repeat(3-st)}</div><p>${time.toFixed(1)} s · ${falls} queda(s)</p><p>Saldo: ${(save.points||0).toLocaleString('pt-BR')} pontos · ${save.coins||0} moedas</p><p>${starEarned?'★ Desafio especial concluído: +1 estrela!':'Estrelas são conquistadas somente nos desafios especiais.'}</p>`;
  $('conf').innerHTML=Array.from({length:50},(_,k)=>`<i style="left:${k*37%100}%;background:hsl(${k*47},90%,60%);animation-delay:${k%10/10}s"></i>`).join('');
 }
 function renderGarage(){
- $('coinStat').textContent='◆ '+(save.coins||0)+' moedas';$('progressStat').textContent=(Math.min(40,(save.n||0)+1))+' / 40 fases';
+ $('pointStat').textContent='★ '+(save.points||0).toLocaleString('pt-BR')+' pontos';$('coinStat').textContent='◆ '+(save.coins||0)+' moedas';$('progressStat').textContent=(Math.min(40,(save.n||0)+1))+' / 40 fases';
  const b=BIKES[save.bike||0];$('bikeName').textContent=b.name;$('bikePreview').innerHTML=`<span style="filter:drop-shadow(0 8px 8px #0008);color:${b.color}">🚵</span>`;$('bikeStats').innerHTML=b.stats.map(x=>`<span>${x}</span>`).join('');
  $('garageItems').innerHTML=BIKES.map((x,i)=>{const owned=i===0||(save.ownedBikes||[]).includes(i);return `<button data-bike="${i}" class="${(save.bike||0)===i?'selected':''}">${x.name}<small>${owned?'Desbloqueada':'◆ '+x.price+' moedas'}</small></button>`}).join('');
  $('garageItems').querySelectorAll('[data-bike]').forEach(el=>el.onclick=()=>{const i=+el.dataset.bike,owned=i===0||(save.ownedBikes||[]).includes(i);if(!owned){if((save.coins||0)<BIKES[i].price)return;save.coins-=BIKES[i].price;save.ownedBikes=save.ownedBikes||[];save.ownedBikes.push(i)}save.bike=i;persist();renderGarage()});
  $('goggleItems').innerHTML=GOGGLES.map((x,i)=>{const owned=i===0||(save.ownedGoggles||[]).includes(i);return `<button data-goggle="${i}" title="${x.name}" style="width:43px;height:43px;border-radius:50%;border:3px solid ${(save.goggles||0)===i?'white':'#ffffff55'};background:${x.color==='url'?'linear-gradient(45deg,red,orange,yellow,green,blue,violet)':x.color};position:relative"><span style="font-size:9px;color:#101827">${owned?'✓':'◆'}</span></button>`}).join('');
  $('goggleItems').querySelectorAll('[data-goggle]').forEach(el=>el.onclick=()=>{const i=+el.dataset.goggle,owned=i===0||(save.ownedGoggles||[]).includes(i);if(!owned){if((save.coins||0)<GOGGLES[i].price)return;save.coins-=GOGGLES[i].price;save.ownedGoggles=save.ownedGoggles||[];save.ownedGoggles.push(i)}save.goggles=i;persist();renderGarage()});
+ $('helmetItems').innerHTML=HELMETS.map((x,i)=>{const owned=i===0||(save.ownedHelmets||[]).includes(i);return `<button data-helmet="${i}" style="padding:9px;background:${x.color};color:${i===0||i===2?'#111':'#fff'};border:2px solid ${(save.helmets||0)===i?'#ff6500':'#777'};border-radius:12px">${x.name}<small>${owned?'Desbloqueado':'◆ 1.000 moedas'}</small></button>`}).join('');
+ $('helmetItems').querySelectorAll('[data-helmet]').forEach(el=>el.onclick=()=>{const i=+el.dataset.helmet,owned=i===0||(save.ownedHelmets||[]).includes(i);if(!owned){if((save.coins||0)<1000)return;save.coins-=1000;save.ownedHelmets=save.ownedHelmets||[];save.ownedHelmets.push(i)}save.helmets=i;persist();renderGarage()});
+ $('accessoryItems').innerHTML=ACCESSORIES.map((x,i)=>{const owned=(save.ownedAccessories||[]).includes(i);return `<button data-accessory="${i}" style="padding:9px;background:#2a2a2a;color:#fff;border:1px solid #777;border-radius:12px">${x.name}<small>${owned?'Desbloqueado':'◆ '+x.price.toLocaleString('pt-BR')+' moedas'}</small></button>`}).join('');
+ $('accessoryItems').querySelectorAll('[data-accessory]').forEach(el=>el.onclick=()=>{const i=+el.dataset.accessory;if((save.ownedAccessories||[]).includes(i))return;if((save.coins||0)<ACCESSORIES[i].price)return;save.coins-=ACCESSORIES[i].price;save.ownedAccessories=save.ownedAccessories||[];save.ownedAccessories.push(i);persist();renderGarage()});
 }
 function persist(){try{localStorage.mtb=JSON.stringify(save)}catch(e){}}
-function showTab(tab){$('lv').hidden=tab!=='play';$('modeSelect').hidden=tab!=='play';$('hint').hidden=tab!=='play';$('garage').hidden=tab!=='garage';$('challengePanel').hidden=tab!=='challenges';['Play','Garage','Challenges'].forEach(x=>$('tab'+x).classList.toggle('active',tab===x.toLowerCase()));if(tab==='garage')renderGarage();if(tab==='challenges'){$('challengeText').innerHTML=`<p>🏆 Recorde de estrelas: ${(save.s||[]).reduce((a,b)=>a+(b||0),0)} / 120</p><p>⏱ Melhor tempo salvo em ${((save.t||[]).filter(Boolean)).length} fases</p><p>◆ Saldo: ${save.coins||0} moedas</p>`}}
+function showTab(tab){$('lv').hidden=tab!=='play';$('modeSelect').hidden=tab!=='play';$('hint').hidden=tab!=='play';$('garage').hidden=tab!=='garage';$('challengePanel').hidden=tab!=='challenges';['Play','Garage','Challenges'].forEach(x=>$('tab'+x).classList.toggle('active',tab===x.toLowerCase()));if(tab==='garage')renderGarage();if(tab==='challenges'){$('challengeText').innerHTML=`<p>🏆 Estrelas: ${(save.s||[]).reduce((a,b)=>a+(b||0),0)} / 40</p><p>⏱ Melhores tempos salvos: ${((save.t||[]).filter(Boolean)).length} fases</p><p>★ Pontos acumulados: ${(save.points||0).toLocaleString('pt-BR')}</p><p>◆ Moedas: ${save.coins||0}</p><p>Desafio especial: conclua a próxima fase sem cair para conquistar uma estrela.</p>`}}
 function menu(){
  run=false;$('m').hidden=false;$('win').hidden=true;$('lv').innerHTML='';
  LV.forEach((_,i)=>{const e=document.createElement('button'),lock=i>(save.n||0),st=(save.s||[])[i]||0;e.disabled=lock;e.onclick=()=>start(i);
  e.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${NM[i]}</span><span style="color:#ffb02e">${'★'.repeat(st)+'☆'.repeat(3-st)}</span><em>${lock?'Bloqueada':'JOGAR'}</em>`;$('lv').append(e)});
- $('coinStat').textContent='◆ '+(save.coins||0)+' moedas';$('progressStat').textContent=Math.min(40,(save.n||0)+1)+' / 40 fases';showTab('play');
+ $('pointStat').textContent='★ '+(save.points||0).toLocaleString('pt-BR')+' pontos';$('coinStat').textContent='◆ '+(save.coins||0)+' moedas';$('progressStat').textContent=Math.min(40,(save.n||0)+1)+' / 40 fases';showTab('play');
 }
 $('tabPlay').onclick=()=>showTab('play');$('tabGarage').onclick=()=>showTab('garage');$('tabChallenges').onclick=()=>showTab('challenges');
 $('prevBike').onclick=()=>{save.bike=Math.max(0,(save.bike||0)-1);renderGarage()};$('nextBike').onclick=()=>{save.bike=Math.min(BIKES.length-1,(save.bike||0)+1);renderGarage()};
-$('challengePlay').onclick=()=>start(Math.min(save.n||0,39));
+$('challengePlay').onclick=()=>{challengeRun=true;start(Math.min(save.n||0,39));};
+$('convertPoints').onclick=()=>{const amount=Math.floor((save.points||0)/10);if(amount<1)return;save.points-=amount*10;save.coins=(save.coins||0)+amount;persist();$('pointStat').textContent='★ '+save.points.toLocaleString('pt-BR')+' pontos';$('coinStat').textContent='◆ '+save.coins.toLocaleString('pt-BR')+' moedas';};
 document.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>{mode=e.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===e));$('hint').textContent=mode==='career'?'Explore as 40 fases e desbloqueie novas trilhas.':mode==='time'?'Termine cada trilha o mais rápido possível e bata seus recordes.':'Dificuldade elevada: saltos maiores e percursos mais técnicos.'});
 
 function line(c,wd,...p){X.strokeStyle=c;X.lineWidth=wd;X.beginPath();p.forEach((q,i)=>i?X.lineTo(...q):X.moveTo(...q));X.stroke()}
@@ -411,9 +466,15 @@ function draw(){
  if(forestRoute&&sc>250&&sc<forestStart+180){
   const sx=W*.70-(sc-250)*.72,sy=H*.70;
   if(sx>-180&&sx<W+40){
-   X.lineCap='round';X.strokeStyle='#49351d';X.lineWidth=13;
-   X.beginPath();X.moveTo(sx-78,sy+30);X.bezierCurveTo(sx-104,sy-38,sx-78,sy-126,sx,sy-132);X.bezierCurveTo(sx+78,sy-126,sx+104,sy-38,sx+78,sy+30);X.stroke();
-   X.strokeStyle='#286332';X.lineWidth=7;X.beginPath();X.moveTo(sx-78,sy+30);X.bezierCurveTo(sx-104,sy-38,sx-78,sy-126,sx,sy-132);X.bezierCurveTo(sx+78,sy-126,sx+104,sy-38,sx+78,sy+30);X.stroke();
+   // Portal rústico de madeira, largo e integrado à vegetação.
+   X.lineCap='round';X.strokeStyle='#49301c';X.lineWidth=20;
+   X.beginPath();X.moveTo(sx-105,sy+35);X.lineTo(sx-105,sy-115);X.quadraticCurveTo(sx,sy-190,sx+105,sy-115);X.lineTo(sx+105,sy+35);X.stroke();
+   X.strokeStyle='#8b6035';X.lineWidth=9;X.beginPath();X.moveTo(sx-105,sy-110);X.quadraticCurveTo(sx,sy-185,sx+105,sy-110);X.stroke();
+   X.strokeStyle='#286332';X.lineWidth=8;X.beginPath();X.moveTo(sx-112,sy+24);X.bezierCurveTo(sx-135,sy-45,sx-80,sy-145,sx,sy-165);X.bezierCurveTo(sx+80,sy-145,sx+135,sy-45,sx+112,sy+24);X.stroke();
+   // Placa de alerta antes da entrada da mata.
+   X.fillStyle='#6d4828';X.fillRect(sx-190,sy-58,70,8);X.fillRect(sx-184,sy-58,6,58);
+   X.fillStyle='#d9bd82';X.strokeStyle='#49301c';X.lineWidth=3;X.fillRect(sx-225,sy-105,150,48);X.strokeRect(sx-225,sy-105,150,48);
+   X.fillStyle='#342719';X.font='900 10px system-ui,sans-serif';X.textAlign='center';X.fillText('CUIDADO',sx-150,sy-85);X.fillText('FLORESTA À FRENTE',sx-150,sy-70);
    for(let j=0;j<13;j++){const side=j%2?1:-1,yy=sy-12-(j*13);X.fillStyle=j%3?'#347d35':'#5a9b3e';X.beginPath();X.ellipse(sx+side*(70-Math.abs(yy-sy)*.42),yy,13,6,side*.7,0,Math.PI*2);X.fill();}
    X.fillStyle='#f2e8cf';X.strokeStyle='#49351d';X.lineWidth=3;X.fillRect(sx-66,sy-58,132,31);X.strokeRect(sx-66,sy-58,132,31);
    X.fillStyle='#244b27';X.font='900 11px system-ui,sans-serif';X.textAlign='center';X.fillText('ENTRADA DA MATA',sx,sy-38);X.textAlign='start';
@@ -437,7 +498,13 @@ function draw(){
    if(dirt){for(let dx=q.a+8;dx<q.c;dx+=20){const dy=q.b+(q.d-q.b)*(dx-q.a)/(q.c-q.a);line('#b77b45',2,[dx,dy+5],[dx+8,dy+2]);}}
    for(let x=q.a;x<q.c;x+=7){const y=q.b+(q.d-q.b)*(x-q.a)/(q.c-q.a);line(q.mud||q.root||dirt?'#513725':DARK,2,[x,y],[x+2,y-5])}}
  }
- for(const r of ROCK){X.fillStyle=DARK;X.beginPath();X.moveTo(r-18,2);X.lineTo(r-10,-17);X.lineTo(r+3,-23);X.lineTo(r+17,2);X.fill();line('#ffb02e',2,[r-10,-17],[r+3,-23])}
+ for(const r of ROCK){
+  X.save();X.translate(r.x,-r.r*.48);X.rotate(r.roll||0);
+  X.fillStyle=r.large?'#555b5c':'#737b79';X.strokeStyle='#252d32';X.lineWidth=3;
+  X.beginPath();X.moveTo(-r.r,-2);X.lineTo(-r.r*.65,-r.r*.8);X.lineTo(r.r*.1,-r.r);X.lineTo(r.r*.82,-r.r*.55);X.lineTo(r.r,0);X.closePath();X.fill();X.stroke();
+  line('#aeb5ae',2,[-r.r*.5,-r.r*.55],[r.r*.1,-r.r*.8]);
+  X.restore();
+ }
  X.save();X.translate(150,0);X.transform(1,-.08,0,1,0,0);
  line('#8a6236',11,[22,0],[22,-200]);line('#a57a47',11,[248,0],[248,-200]);
  X.fillStyle='#e9ebe6';X.fillRect(0,-232,270,92);
@@ -450,8 +517,10 @@ function draw(){
  roll+=(a.x-a.px)/R/2;
  for(const p of w){X.strokeStyle=DARK;X.lineWidth=7;X.beginPath();X.arc(p.x,p.y,R-3,0,7);X.stroke();X.lineWidth=1.5;X.beginPath();X.arc(p.x,p.y,R-8,0,7);X.stroke();for(let k=0;k<3;k++){const t=roll+k*1.047,c=Math.cos(t)*11,n=Math.sin(t)*11;line(DARK,1,[p.x-c,p.y-n],[p.x+c,p.y+n])}dot(p.x,p.y,4,DARK)}
  X.save();X.translate((a.x+b.x)/2,(a.y+b.y)/2);X.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+ // Manobras têm entrada, ápice e retorno progressivo; o pouso encerra a pose com segurança.
+ if(trickPending){const p=Math.max(0,Math.min(1,trickPending.started/3));const wave=Math.sin(Math.PI*p);if(trickPending.name==='WHIP')X.rotate(-0.52*wave);else if(trickPending.name==='TABLE')X.rotate(0.32*wave);else if(trickPending.name==='NO FOOT')X.translate(0,-5*wave);else if(trickPending.name==='NO HAND')X.translate(3*wave,0);}
  const z=Math.max(-3,Math.min(12,sus)),P=[-4,0];
- const leg=(o,c)=>{const h=[-14,-43+z],f=[P[0]+9*Math.cos(ped+o),P[1]+9*Math.sin(ped+o)],dx=f[0]-h[0],dy=f[1]-h[1],L=Math.hypot(dx,dy),D=Math.min(49,L),k=Math.sqrt(625-D*D/4),n=[h[0]+dx/2+dy/L*k,h[1]+dy/2-dx/L*k];
+ const leg=(o,c)=>{const h=[-14,-43+z],f=[P[0]+9*Math.cos(ped+o)+(trickPending&&trickPending.name==='NO FOOT'?18*Math.sin(Math.PI*Math.min(1,trickPending.started/3)):0),P[1]+9*Math.sin(ped+o)+(trickPending&&trickPending.name==='NO FOOT'?(-8*Math.sin(Math.PI*Math.min(1,trickPending.started/3))):0)],dx=f[0]-h[0],dy=f[1]-h[1],L=Math.hypot(dx,dy),D=Math.min(49,L),k=Math.sqrt(625-D*D/4),n=[h[0]+dx/2+dy/L*k,h[1]+dy/2-dx/L*k];
   line(c,14,h,n);line(c,10,n,f);line(c,6,[f[0]-4,f[1]],[f[0]+7,f[1]]);line(c,3,P,f)};
  leg(Math.PI,'#34486b');
  // quadro BMX
@@ -460,7 +529,7 @@ function draw(){
  leg(0,DARK);
  // tronco, braço e capacete
  X.fillStyle=DARK;X.beginPath();[[-22,-42],[-19,-56],[-8,-67],[5,-69],[9,-61],[1,-54],[-6,-39],[-17,-36]].forEach((q,i)=>i?X.lineTo(q[0],q[1]+z):X.moveTo(q[0],q[1]+z));X.fill();
- line(DARK,9,[2,-63+z],[8,-50+z]);line(DARK,6,[8,-50+z],[13,-41+z/2]);dot(13,-41+z/2,4,DARK);
+ const handAway=trickPending&&trickPending.name==='NO HAND'?14*Math.sin(Math.PI*Math.min(1,trickPending.started/3)):0;line(DARK,9,[2,-63+z],[8,-50+z]);line(DARK,6,[8,-50+z],[13+handAway,-41+z/2-handAway*.5]);dot(13+handAway,-41+z/2-handAway*.5,4,DARK);
  line(DARK,8,[4,-62+z],[9,-69+z]);
  X.fillStyle=DARK;X.beginPath();X.moveTo(1,-69+z);X.bezierCurveTo(-5,-88+z,10,-95+z,19,-88+z);X.lineTo(33,-80+z);X.lineTo(22,-80+z);X.lineTo(23,-75+z);X.lineTo(28,-69+z);X.lineTo(24,-62+z);X.lineTo(9,-64+z);X.closePath();X.fill();
  line('#ffffffcc',2.5,[15,-79+z],[21,-78+z]);
@@ -519,6 +588,7 @@ function loop(t){
  acc+=Math.min(.05,(t-prev)/1000||0);prev=t;
  while(acc>1/120){if(run)tick();clock+=1/120;acc-=1/120}
  draw();if(w)$('info').textContent=`${mode==='time'?'⏱ ':mode==='extreme'?'⚡ ':''}Fase ${cur+1}/40   ${Math.max(0,w[0].x/40|0)} m   ${time.toFixed(1)} s`+(dead?'  Caiu!':'');
+ if(trickMessage&&run){$('info').textContent=trickMessage;}
  requestAnimationFrame(loop)
 }
 document.querySelectorAll('.c button').forEach(e=>{
@@ -526,7 +596,10 @@ document.querySelectorAll('.c button').forEach(e=>{
  e.onpointerdown=set(true);e.onpointerup=e.onpointercancel=e.onlostpointercapture=set(false);e.oncontextmenu=v=>v.preventDefault()
 });
 const keys={ArrowUp:'up',ArrowDown:'down',ArrowRight:'gas',ArrowLeft:'brake'};
-onkeydown=onkeyup=e=>{if(keys[e.key]){e.preventDefault();K[keys[e.key]]=e.type=='keydown'}};
+onkeydown=e=>{if(e.key.toLowerCase()==='m'){e.preventDefault();requestTrick()}else if(keys[e.key]){e.preventDefault();K[keys[e.key]]=true}};
+onkeyup=e=>{if(keys[e.key]){e.preventDefault();K[keys[e.key]]=false}};
+$('trickButton').onclick=requestTrick;
+
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent='Som: '+(mute?'não':'sim')};
 $('back').onclick=()=>menu();$('menu').onclick=()=>menu();$('again').onclick=()=>start(cur);$('next').onclick=()=>start(Math.min(39,cur+1));
 menu();requestAnimationFrame(loop);
