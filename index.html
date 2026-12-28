@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Trail Rush</title>
+<meta name="claude:search" content="Jogo 2D de mountain bike com 20 fases, parecido com Moto X3M. O jogador pedala, freia e inclina a bike para passar por rampas, pontes, rios e saltos usando botões na tela ou o teclado.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#f2f7ee;--tx:#173226;--ac:#ff6a1a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14261e;--tx:#eef6ea}}
+:root[data-theme=dark]{--bg:#14261e;--tx:#eef6ea}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font:700 16px system-ui,sans-serif}
+#g{position:relative;height:100%;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+button{font:inherit;border:0;border-radius:14px;background:var(--ac);color:#fff;cursor:pointer}
+.c{position:absolute;bottom:14px;display:flex;gap:10px}
+.c button{width:80px;height:80px;font-size:30px;opacity:.85;touch-action:none}
+.c button.on{opacity:1;transform:scale(.93)}
+#l{left:10px;flex-direction:column}#r{right:10px}
+#r button{font-size:14px}
+#hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;color:#173226}
+#hud button{padding:8px 14px}
+#m{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:20px;text-align:center}
+#lv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:420px;margin:auto}
+#lv button{aspect-ratio:1;font-size:18px}
+#lv button small{display:block;font-size:11px}
+#lv button:disabled{opacity:.3}
+
+#menuTabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px auto;max-width:650px}
+#menuTabs button,.action{padding:12px 18px;border:1px solid #ffffff30;background:#ffffff16;color:#fff;border-radius:14px;font-weight:800}
+#menuTabs button.active,.action.primary{background:linear-gradient(135deg,#ff8a28,#ff512f);border:0;color:#fff}
+#brand{font-size:clamp(32px,7vw,58px);letter-spacing:3px;margin:8px 0 0;text-shadow:0 5px 18px #0008}
+#tagline{margin:4px 0;color:#ffffffb8;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+#menuStats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px auto}
+.stat{background:#08132988;border:1px solid #ffffff20;border-radius:12px;padding:8px 14px;font-size:13px}
+#garage,#challengePanel{max-width:760px;margin:14px auto;padding:14px;background:#08132988;border:1px solid #ffffff25;border-radius:22px}
+#garage h2,#challengePanel h2{margin:4px 0 12px}
+#bikePreview{height:145px;display:grid;place-items:center;background:radial-gradient(ellipse,#ffffff22,transparent 65%);font-size:74px}
+#bikeName{font-size:20px;font-weight:900;margin:4px}
+#bikeStats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px}
+#bikeStats span{background:#ffffff14;border-radius:10px;padding:7px 10px;font-size:12px}
+#garageControls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px}
+#garageControls button{padding:10px 14px;background:#ffffff18;border:1px solid #ffffff30}
+#garageControls button.selected{background:#ff7a1a;color:#101a35}
+#garageItems{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
+#garageItems button{padding:10px;background:#ffffff12;border:1px solid #ffffff25;color:#fff;border-radius:14px}
+#garageItems button.selected{outline:2px solid #ffb02e;background:#ffffff25}
+#garageItems small{display:block;color:#ffffffa8;margin-top:4px}
+#lv{max-width:760px;margin:12px auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;overflow:visible}
+#lv button{min-width:0;flex:auto;scroll-snap-align:unset;min-height:115px;padding:10px}
+#lv b{font-size:34px}
+#lv em{padding:7px 16px;font-size:12px}
+#modeSelect{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px}
+#modeSelect button{padding:9px 13px;background:#ffffff18;border:1px solid #ffffff35;color:white}
+#modeSelect button.selected{background:#ff7a1a;color:#101a35}
+#hint{font-size:12px;color:#ffffffa8;max-width:560px;margin:10px auto}
+#win{z-index:4}#m{z-index:3}
+@media(max-width:520px){#m{padding:12px}#lv{grid-template-columns:repeat(3,1fr)}#lv button{min-height:105px}.c button{width:66px;height:66px}}
+[hidden]{display:none!important}
+.c button{width:74px;height:74px;border-radius:50%;background:#ffffff14;border:4px solid #ffffff88;font-size:32px!important;opacity:1}
+.c button.on{background:#ffffff55}
+#l{flex-direction:row!important;align-items:flex-end}#l button:first-child{margin-bottom:36px}
+#r{align-items:flex-end}#r button:last-child{margin-bottom:36px}
+#hud{color:#fff;text-shadow:0 1px 3px #0009}#hud button{background:#0a173066}
+#m,#win{position:absolute;inset:0;overflow:auto;background:linear-gradient(#141a44,#52407a,#d9789a);color:#fff;text-align:center;padding:14px}
+#lv{display:flex;gap:14px;overflow-x:auto;padding:6px;scroll-snap-type:x mandatory}
+#lv button{flex:0 0 200px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;background:#0a1730;border-radius:20px;padding:12px}
+#lv b{font-size:48px;color:#ffd08a}#lv svg{width:100%;fill:none;stroke:#fff;stroke-width:3}#lv em{font-style:normal;background:#ff7a1a;color:#10203f;padding:8px 34px;border-radius:20px}
+#lv button:disabled{opacity:.5}#win{padding-top:12vh}#win>button{padding:14px 24px}
+#conf i{position:absolute;top:-12px;width:8px;height:14px;animation:f 2.2s linear forwards;pointer-events:none}@keyframes f{to{top:100%;transform:rotate(720deg)}}
+</style>
+
+<style id="trail-rush-intro-styles">
+#tr-intro{position:fixed;inset:0;z-index:99999;background:#000;color:#f4f4f4;display:grid;place-items:center;opacity:1;visibility:visible;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+#tr-intro.fade-away{opacity:0;transition:opacity 1s ease;pointer-events:none}
+#tr-intro .tr-scene{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity 1s ease;padding:24px;text-align:center}
+#tr-intro .tr-scene.active{opacity:1}
+#tr-intro .tr-kicker{font-size:clamp(14px,2vw,22px);font-weight:400;letter-spacing:.55em;text-transform:uppercase;color:#eee}
+#tr-intro .tr-credit{font-size:clamp(34px,7vw,76px);font-weight:800;font-style:italic;letter-spacing:.04em;color:#f47721;margin-top:12px}
+#tr-intro .tr-title{font-size:clamp(42px,9vw,104px);font-weight:900;font-style:italic;letter-spacing:-.055em;white-space:nowrap}
+#tr-intro .tr-title span{color:#f47721}
+#tr-intro .tr-subtitle{font-size:clamp(10px,1.5vw,16px);letter-spacing:.48em;margin-top:16px;color:#ddd}
+#tr-intro .tr-rule{width:min(72vw,520px);height:1px;background:#777;margin:22px auto}
+#tr-intro .tr-flag{width:min(230px,42vw);height:auto;display:block;margin:28px auto 0;object-fit:contain}
+#tr-intro .tr-mark{font-size:clamp(90px,19vw,190px);font-weight:1000;font-style:italic;letter-spacing:-.13em;line-height:1;color:#fff;text-shadow:7px 0 #f47721;padding-right:.13em}
+#tr-intro .tr-loading{width:min(65vw,420px);height:5px;background:#292929;border-radius:99px;overflow:hidden;margin-top:28px}
+#tr-intro .tr-progress{height:100%;width:0;background:#f47721;border-radius:99px}
+@media(prefers-reduced-motion:reduce){#tr-intro .tr-scene,#tr-intro.fade-away{transition-duration:.01ms}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+
+<style id="trail-rush-home-redesign">
+:root{--bg:#fff;--tx:#151515;--ac:#ff6500}
+html,body{background:#fff;color:#151515;font-family:Arial,Helvetica,sans-serif}
+#m,#win{
+  background:
+    radial-gradient(circle at 1px 1px,rgba(0,0,0,.035) 1px,transparent 1.4px) 0 0/9px 9px,
+    #fff;
+  color:#151515;
+}
+#m{padding:22px 16px 30px}
+#brand{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  margin:4px auto 0;font-size:clamp(34px,8vw,58px);font-weight:1000;
+  font-style:italic;letter-spacing:-2px;line-height:1;color:#151515;
+  text-shadow:none;
+}
+#brand .brand-logo{width:clamp(58px,14vw,92px);height:clamp(58px,14vw,92px);object-fit:contain}
+#brand span{display:inline-block}
+#brand b{color:#ff6500}
+#tagline{color:#222;font-weight:900;letter-spacing:2.5px;font-size:clamp(11px,2.7vw,15px);margin:7px 0 12px}
+#menuStats{gap:10px;margin:14px auto}
+.stat{
+  background:#171717;color:#fff;border:2px solid #ff6500;border-radius:999px;
+  padding:8px 17px;font-size:13px;font-weight:800;box-shadow:0 2px 0 #111
+}
+#menuTabs{gap:9px;margin:18px auto 12px}
+#menuTabs button,.action{
+  background:#171717;color:#fff;border:2px solid #111;outline:2px solid #777;
+  outline-offset:-6px;border-radius:17px;padding:13px 18px;font-weight:900;
+  box-shadow:0 3px 0 #111;letter-spacing:.2px
+}
+#menuTabs button.active,.action.primary{
+  background:#ff6500;color:#fff;border:2px solid #111;outline:2px solid #ffb17e;
+  outline-offset:-6px
+}
+#modeSelect{gap:9px;margin:14px auto}
+#modeSelect button{
+  background:#fff;color:#171717;border:2px solid #171717;border-radius:999px;
+  padding:9px 16px;font-weight:900
+}
+#modeSelect button.selected{background:#ff6500;color:#fff;border-color:#171717}
+#hint{color:#333;font-size:13px;line-height:1.45;font-weight:700;max-width:560px;margin:16px auto}
+#lv{
+  display:flex;gap:14px;overflow-x:auto;max-width:850px;margin:18px auto 22px;
+  padding:8px 4px 14px;scroll-snap-type:x mandatory
+}
+#lv button{
+  flex:0 0 min(78vw,310px);min-height:300px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;padding:18px;
+  background:#171717;color:#fff;border:3px solid #ff6500;border-radius:28px;
+  box-shadow:0 5px 0 #111;scroll-snap-align:center
+}
+#lv b{font-size:clamp(48px,12vw,76px);color:#ff6500;line-height:1}
+#lv svg{width:100%;max-width:220px;fill:none;stroke:#fff;stroke-width:3}
+#lv em{font-style:normal;background:#ff6500;color:#fff;padding:10px 34px;border-radius:999px;font-weight:900}
+#lv button:disabled{background:#f0f0f0;color:#666;border:2px dashed #999;box-shadow:none}
+#lv button:disabled b{color:#777}
+#lv button:disabled em{background:#f6c6aa;color:#99502a}
+#m>p{
+  color:#171717;background:#fff;border:3px solid #171717;border-radius:20px;
+  padding:13px 14px;max-width:680px;margin:18px auto 10px;font-size:13px;
+  line-height:1.4;font-weight:800;box-shadow:5px 5px 0 #ff6500
+}
+#garage,#challengePanel{
+  background:#171717;color:#fff;border:2px solid #ff6500;border-radius:22px;
+  box-shadow:0 4px 0 #111
+}
+#garage h2,#challengePanel h2{color:#fff}
+#garageItems button{background:#2a2a2a;color:#fff;border:1px solid #555}
+#garageItems button.selected{outline:2px solid #ff6500;background:#333}
+#garageItems small{color:#ddd}
+#garageControls button{background:#292929;color:#fff;border:1px solid #666}
+#garageControls button.selected{background:#ff6500;color:#fff}
+#bikeStats span{background:#333;color:#fff}
+#hud{color:#fff}
+#hud button{background:#171717;color:#fff;border:1px solid #ff6500}
+#win{color:#171717}
+#win>button{background:#ff6500;color:#fff}
+.tr-logo-intro{width:min(48vw,250px);height:auto;display:block;filter:drop-shadow(0 0 18px #ff650044)}
+#tr-intro .tr-mark{display:none}
+@media(max-width:520px){
+  #m{padding:20px 12px 26px}
+  #brand{gap:8px;font-size:clamp(30px,8vw,42px)}
+  #brand .brand-logo{width:64px;height:64px}
+  #menuTabs button{padding:12px 13px;font-size:14px}
+  #lv button{flex-basis:78vw;min-height:290px}
+}
+</style>
+
+</head>
+<body>
+<div id="tr-intro" aria-label="Abertura Trail Rush">
+  <section class="tr-scene" data-scene="made">
+    <div><div class="tr-kicker">MADE IN</div><div class="tr-rule"></div>
+      <img class="tr-flag" src="https://upload.wikimedia.org/wikipedia/commons/0/05/Flag_of_Brazil.svg" alt="Bandeira oficial do Brasil">
+    </div>
+  </section>
+  <section class="tr-scene" data-scene="director"><div><div class="tr-kicker">DIRECTED BY</div><div class="tr-rule"></div><div class="tr-credit">FELIPE</div></div></section>
+  <section class="tr-scene" data-scene="title"><div><div class="tr-title">TRAIL <span>RUSH</span></div><div class="tr-rule"></div><div class="tr-subtitle">AN ORIGINAL GAME</div></div></section>
+  <section class="tr-scene" data-scene="symbol"><div><img class="tr-logo-intro" src="logo-trail-rush.png" alt="Símbolo Trail Rush"></div></section>
+  <section class="tr-scene" data-scene="loading"><div><div class="tr-kicker">CARREGANDO</div><div class="tr-loading"><div class="tr-progress"></div></div></div></section>
+</div>
+
+<div id="g">
+<canvas id="cv"></canvas>
+<div id="hud"><button id="menu">Fases</button><span id="info"></span><button id="snd">Som: sim</button><button id="again">Reiniciar</button></div>
+<div class="c" id="l"><button data-k="up" aria-label="Empinar">↶</button><button data-k="down" aria-label="Inclinar para frente">↷</button></div>
+<div class="c" id="r"><button data-k="brake" aria-label="Freio">⊘</button><button data-k="gas" aria-label="Pedal">●</button></div>
+<div id="m">
+<div id="brand"><img class="brand-logo" src="logo-trail-rush.png" alt="Símbolo Trail Rush"><span>TRAIL <b>RUSH</b></span></div><div id="tagline">DOMINE A MONTANHA</div>
+<div id="menuStats"><span class="stat" id="coinStat">◆ 0 moedas</span><span class="stat" id="progressStat">0 / 40 fases</span></div>
+<div id="menuTabs"><button id="tabPlay" class="active">JOGAR</button><button id="tabGarage">GARAGEM</button><button id="tabChallenges">DESAFIOS</button></div>
+<div id="modeSelect"><button data-mode="career" class="selected">CARREIRA</button><button data-mode="time">CONTRA O TEMPO</button><button data-mode="extreme">EXTREMO</button></div>
+<div id="hint">Escolha uma fase. Ganhe estrelas, moedas e desbloqueie equipamentos.</div>
+<div id="lv"></div>
+<div id="garage" hidden><h2>GARAGEM</h2><div id="bikePreview">🚵</div><div id="bikeName">MTB Trail</div><div id="bikeStats"></div><div id="garageControls"><button id="prevBike">◀</button><button id="nextBike">▶</button></div><h3>Bicicletas</h3><div id="garageItems"></div><h3>Óculos de enduro</h3><div id="goggleItems" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div><p style="font-size:12px;color:#ffffffa8">Itens cosméticos podem ser desbloqueados jogando e acumulando moedas.</p></div>
+<div id="challengePanel" hidden><h2>DESAFIOS DA MONTANHA</h2><p>Complete fases sem cair, conquiste estrelas e supere seus próprios recordes.</p><div id="challengeText"></div><button class="action primary" id="challengePlay">JOGAR PRÓXIMA FASE</button></div>
+<p>Arraste para o lado. ● pedala, ⊘ freia, ↶ ↷ inclinam. Evite bater a cabeça ou cair na água.</p>
+</div>
+<div id="win" hidden><div id="conf"></div><div id="res"></div><button id="next">Próxima fase</button> <button id="back">Fases</button></div></div>
+<script>
+const $=i=>document.getElementById(i),cv=$('cv'),X=cv.getContext('2d');
+// J rampa+rio, B ponte, H morrinhos, U subida e descida, T mesa de salto, K ponte quebrada
+const LV=['JB','JH','JTB','JGB','HJTG','UKG','JGJT','GKUJ','TGHKB','UGKJ','GTKHU','KGBJT','HGKUGT','KKTGH','GUGKTB','TKGHKG','KGUKTGB','GKGTKUG','KTGKGUKG','GKTKGUKTGK','KGJTKR','GKTJHG','TKGUKJ','KJTGKRG','GKGJTKU','TKRKJGT','KUGTKJRG','GJTKRGUK','KKJTGUKR','GKTJRGKUG','TKGUKJRGKT','KRGJTKUGKJ','GKTKJRGUKTG','KJRGKTUGKJTG','GUKRKTJGGK','TKJRGUKGTKG','KRGJTKUGKJTGK','GKTKRGUJTKGJ','KJTGUKRGKTJUG','GKRJTKUGKJTGK'];
+let save={n:0,t:[],coins:0,bike:0,goggles:0};try{save={...save,...JSON.parse(localStorage.mtb)}}catch(e){}
+const BIKES=[{name:'MTB Trail',price:0,color:'#ff6a1a',accel:.055,max:4.6,stats:['Equilibrada','Controle 3/5','Suspensão 3/5']},{name:'Enduro Pro',price:90,color:'#23a6d5',accel:.058,max:4.8,stats:['Trilhas técnicas','Controle 4/5','Suspensão 4/5']},{name:'Downhill X',price:160,color:'#d83c45',accel:.052,max:5.25,stats:['Descidas rápidas','Velocidade 5/5','Suspensão 5/5']},{name:'Freeride Neon',price:230,color:'#a4df35',accel:.06,max:4.9,stats:['Saltos e manobras','Controle 4/5','Agilidade 5/5']},{name:'Summit Edition',price:350,color:'#b78aff',accel:.062,max:5.2,stats:['Edição especial','Velocidade 5/5','Controle 5/5']}];
+const GOGGLES=[{name:'Laranja',color:'#ff7628',price:0},{name:'Azul',color:'#39b9ff',price:35},{name:'Verde neon',color:'#a5ed35',price:50},{name:'Roxo',color:'#bd83ff',price:65},{name:'Vermelho',color:'#ff4055',price:80},{name:'Rainbow',color:'url',price:120}];
+let mode='career';
+const K={},R=17;let airT=0,ROCK=[],ped=0,falls=0,sus=0,sv=0,hop=false,clock=0;let cur=0,S,CP,end,w,time,cp,run=false,dead=0,spin,last,air;
+function build(i){
+ S=[];CP=[];let x=-200,y=0;
+ const to=(dx,ny,b)=>{S.push({a:x,b:y,c:x+dx,d:ny,br:b});x+=dx;y=ny};
+ const g=160+i*6+(mode==='extreme'?65:0);
+ const kick=b=>{for(let k=1;k<=32;k++)to(9,-110*(k/32)**1.8,b);to(12,-108,b);to(10,-98,b);to(8,-84,b)};
+ const down=h=>{const y0=y;for(let k=1;k<=10;k++)to(24+h/8,y0*(1+Math.cos(k/10*Math.PI))/2)};
+ const jump=d=>{x+=d-60;y=-36;to(8,-52);to(10,-64);to(12,-70);for(let k=1;k<=4;k++)to(20,-70-14*Math.sin(k/4*Math.PI));down(70)};
+ to(200,0);
+ const L=LV[i],forestRoute=[7,13,20,24,30,33,34].includes(i),seq=L[0]+'S'+L.slice(1)+L+(forestRoute?'MORW':'')+(i<10?L+'H':'')+(i>2?'G':'')+(i>9?'K':'')+(i>0?'R':'')+(i>6?'R':'');
+ const RK=[];ROCK=RK;
+ let n=0;
+ for(const p of seq){
+  if(i<5||n++%(i<5?2:3)==0)CP.push(x+30);to(300,0);for(let k=1;k<=12;k++)to(20,-9*(1-Math.cos(k/6*Math.PI)));to(220,0);
+  if(p=='S'){S.push({a:x,b:0,c:x+240,d:-60,br:1,sw:1,q:1,v:0});to(240,0)}
+  if(p=='R'){const rock=()=>{RK.push(x+22);to(16,-16);to(14,-18);to(22,0)};to(150,0);rock();to(800,0);if(i>8)rock();to(260,0)}
+  if(p=='H'){for(let k=1;k<=36;k++)to(20,-(18+i/2)*(1-Math.cos(k/12*2*Math.PI))/2)}
+  if(p=='B')for(let k=1;k<=18;k++)to(30,Math.sin(k/18*Math.PI)*20,1);
+  if(p=='J'){kick();jump(g)}
+  if(p=='G'){kick();jump(g);to(480,0);kick();jump(g+30)}
+  if(p=='U'){const h=60+i*2;for(let k=1;k<=16;k++)to(h/4,-h*(1-Math.cos(k/16*Math.PI))/2);to(180,-h);down(h*1.5)}
+  if(p=='T'){kick();for(let k=1;k<=10;k++)to(16+i/2,-110-18*Math.sin(k/10*Math.PI));down(110)}
+  if(p=='M'){
+   // Trecho de lama: depressão suave com superfície marcada visualmente.
+   to(90,0);for(let k=1;k<=12;k++){to(22,7*Math.sin(k/12*Math.PI));S[S.length-1].mud=true}to(180,0);
+  }
+  if(p=='O'){
+   // Raízes expostas formam pequenos ressaltos que funcionam como pulos.
+   for(let r=0;r<3;r++){for(let k=1;k<=8;k++){to(13,-12*Math.sin(k/8*Math.PI));S[S.length-1].root=true}for(let k=1;k<=8;k++){to(13,12*Math.sin(k/8*Math.PI));S[S.length-1].root=true}}
+   to(120,0);
+  }
+  if(p=='W'){
+   // Ponte/travessia de madeira com tábuas visíveis e colisão normal.
+   for(let k=0;k<12;k++){to(28,0,1);S[S.length-1].wood=true}
+   to(130,0);
+  }
+  if(p=='K'){for(let k=0;k<4;k++)to(30,0,1);kick(1);jump(g);for(let k=0;k<5;k++)to(30,0,1)}
+ }
+ to(300,0);end=x-150;to(500,0);
+}
+function spawn(x){
+ sus=0;sv=0;airT=0;for(const s of S)if(s.sw){s.q=1;s.v=0;s.b=0;s.d=-60}
+ w=[0,58].map(o=>({x:x+o,y:-R,px:x+o,py:-R,g:0}));dead=0;spin=0;air=0;last=0;
+}
+function start(i){$('win').hidden=true;cur=i;build(i);cp=CP[0];falls=0;spawn(cp);time=0;run=true;$('m').hidden=true}
+function near(px,py,s){
+ const dx=s.c-s.a,dy=s.d-s.b,l=Math.hypot(dx,dy),t=((px-s.a)*dx+(py-s.b)*dy)/(l*l),nx=dy/l,ny=-dx/l;
+ return{t,nx,ny,d:(px-s.a)*nx+(py-s.b)*ny}
+}
+function step(){
+ if(dead){if(--dead==0)spawn(cp);return}
+ const [a,b]=w;
+ for(const p of w){const vx=(p.x-p.px)*.9995,vy=p.y-p.py;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+.04;p.was=p.g;p.g=0}
+ let ux=b.x-a.x,uy=b.y-a.y,l=Math.hypot(ux,uy);ux/=l;uy/=l;
+ const qx=-uy,qy=ux,rel=((b.x-b.px)-(a.x-a.px))*qx+((b.y-b.py)-(a.y-a.py))*qy;
+ let turn=(K.down?1:0)-(K.up?1:0);if(turn>0&&b.was)turn=0;
+ const an=Math.atan2(uy,ux);if(a.was&&an<-.65){if(turn<0)turn=0;if(rel<0){const k=rel*.5;b.px+=qx*k;b.py+=qy*k;a.px-=qx*k;a.py-=qy*k}}
+ if(turn&&rel*turn<2.2){const k=(a.was||b.was?.062:.036)*turn;b.x+=qx*k;b.y+=qy*k;a.x-=qx*k;a.y-=qy*k}
+ else if(!turn){const k=rel*.006;b.px+=qx*k;b.py+=qy*k;a.px-=qx*k;a.py-=qy*k}
+ for(const p of w)for(const s of S){
+  if(p.x<s.a-R||p.x>s.c+R)continue;
+  const n=near(p.x,p.y,s);let nx=n.nx,ny=n.ny,push=0;
+  if(n.t>=0&&n.t<=1){if(n.d<R&&n.d>-18)push=R-n.d}
+  else{const ex=n.t<0?s.a:s.c,ey=n.t<0?s.b:s.d,dx=p.x-ex,dy=p.y-ey,d=Math.hypot(dx,dy);if(d<R&&dy<0){nx=dx/d;ny=dy/d;push=R-d}}
+  if(!push)continue;
+  if(s.sw)s.v-=(p.x-s.a-120)/120*.0008;
+  let vx=p.x-p.px,vy=p.y-p.py;const vn=vx*nx+vy*ny;
+  if(vn<-.8&&!p.was)sv-=vn*.5;
+  if(vn<0){vx-=vn*nx;vy-=vn*ny}
+  p.x+=nx*push;p.y+=ny*push;p.g=1;
+  const tx=-ny,ty=nx;let v=vx*tx+vy*ty;
+  const bike=BIKES[save.bike||0];if(K.gas&&p==a&&v<bike.max)v+=bike.accel;
+  if(K.brake)v=v>-1.2?v-.04:v*.98;
+  p.px=p.x-tx*v;p.py=p.y-ty*v;
+ }
+ ux=b.x-a.x;uy=b.y-a.y;l=Math.hypot(ux,uy);const c=(l-58)/l/2;
+ if(hop&&!K.down&&sus>5&&(a.g||b.g)){a.py+=2.2;b.py+=2.2}hop=K.down;
+ sv+=((K.down?10:0)-sus)*.012-sv*.12;sus+=sv;
+ for(const s of S)if(s.sw){s.v=(s.v+.0002)*.97;s.q+=s.v;if(Math.abs(s.q)>1){s.q=Math.sign(s.q);s.v=0}s.b=-30+30*s.q;s.d=-30-30*s.q}
+ a.x+=ux*c;a.y+=uy*c;b.x-=ux*c;b.y-=uy*c;
+ const ang=Math.atan2(uy,ux);
+ if(!a.g&&!b.g){if(air){let d=ang-last;d=Math.atan2(Math.sin(d),Math.cos(d));spin+=d}air=1}
+ else{if(Math.abs(spin)>5.2)time=Math.max(0,time-1);spin=0;air=0}
+ last=ang;airT=a.g||b.g?0:airT+1;
+ const hx=(a.x+b.x)/2+uy/l*60,hy=(a.y+b.y)/2-ux/l*60;
+ for(const s of S){if(hx<s.a||hx>s.c)continue;const n=near(hx,hy,s);if(n.d<6&&n.d>-20)dead=90}
+ if(a.y>55||b.y>55)dead=90;
+ time+=1/120;
+ for(const c of CP)if(a.x>c&&c>cp&&(a.g||b.g))cp=c;
+ if(a.x>end&&!dead)win();
+}
+const NM=['Primeiro Pulo','Ponte Velha','Gangorra','Rio Fundo','Pedreira','Vale Seco','Duplo Salto','Mata Fechada','Ponte Quebrada','Pedra Lisa','Cachoeira','Penhasco','Serra Alta','Lama Solta','Garganta','Fim de Tarde','Precipício','Noite Caindo','Última Ponte','O Pico','Raízes Selvagens','Trilha do Lobo','Ponte Suspensa','Pedreira Extrema','Floresta Profunda','Salto da Águia','Vale da Neblina','Madeira Quebrada','Parede de Pedra','Tempestade','Abismo Verde','Trilha Insana','Cânion de Madeira','Raízes Gigantes','Lama Mortal','Noite na Serra','Pico Congelado','A Última Descida','Lenda do Enduro','Mestre da Montanha'];
+function win(){
+ run=false;const st=falls==0?3:falls<4?2:1;save.s=save.s||[];save.s[cur]=Math.max(st,save.s[cur]||0);
+ if(!save.t[cur]||time<save.t[cur])save.t[cur]=time;
+ save.n=Math.max(save.n,Math.min(39,cur+1));save.coins=(save.coins||0)+15+st*5+(mode==='extreme'?15:0);
+ try{localStorage.mtb=JSON.stringify(save)}catch(e){}
+ $('win').hidden=false;$('next').hidden=cur==39;
+ $('res').innerHTML=`<h2>${cur<39?'Fase '+(cur+1)+' concluída!':'VOCÊ DOMINOU A MONTANHA!'}</h2><div style="font-size:48px;color:#ffb02e">${'★'.repeat(st)+'☆'.repeat(3-st)}</div><p>${time.toFixed(1)} s · ${falls} queda(s) · +${15+st*5+(mode==='extreme'?15:0)} moedas</p>`;
+ $('conf').innerHTML=Array.from({length:50},(_,k)=>`<i style="left:${k*37%100}%;background:hsl(${k*47},90%,60%);animation-delay:${k%10/10}s"></i>`).join('');
+}
+function renderGarage(){
+ $('coinStat').textContent='◆ '+(save.coins||0)+' moedas';$('progressStat').textContent=(Math.min(40,(save.n||0)+1))+' / 40 fases';
+ const b=BIKES[save.bike||0];$('bikeName').textContent=b.name;$('bikePreview').innerHTML=`<span style="filter:drop-shadow(0 8px 8px #0008);color:${b.color}">🚵</span>`;$('bikeStats').innerHTML=b.stats.map(x=>`<span>${x}</span>`).join('');
+ $('garageItems').innerHTML=BIKES.map((x,i)=>{const owned=i===0||(save.ownedBikes||[]).includes(i);return `<button data-bike="${i}" class="${(save.bike||0)===i?'selected':''}">${x.name}<small>${owned?'Desbloqueada':'◆ '+x.price+' moedas'}</small></button>`}).join('');
+ $('garageItems').querySelectorAll('[data-bike]').forEach(el=>el.onclick=()=>{const i=+el.dataset.bike,owned=i===0||(save.ownedBikes||[]).includes(i);if(!owned){if((save.coins||0)<BIKES[i].price)return;save.coins-=BIKES[i].price;save.ownedBikes=save.ownedBikes||[];save.ownedBikes.push(i)}save.bike=i;persist();renderGarage()});
+ $('goggleItems').innerHTML=GOGGLES.map((x,i)=>{const owned=i===0||(save.ownedGoggles||[]).includes(i);return `<button data-goggle="${i}" title="${x.name}" style="width:43px;height:43px;border-radius:50%;border:3px solid ${(save.goggles||0)===i?'white':'#ffffff55'};background:${x.color==='url'?'linear-gradient(45deg,red,orange,yellow,green,blue,violet)':x.color};position:relative"><span style="font-size:9px;color:#101827">${owned?'✓':'◆'}</span></button>`}).join('');
+ $('goggleItems').querySelectorAll('[data-goggle]').forEach(el=>el.onclick=()=>{const i=+el.dataset.goggle,owned=i===0||(save.ownedGoggles||[]).includes(i);if(!owned){if((save.coins||0)<GOGGLES[i].price)return;save.coins-=GOGGLES[i].price;save.ownedGoggles=save.ownedGoggles||[];save.ownedGoggles.push(i)}save.goggles=i;persist();renderGarage()});
+}
+function persist(){try{localStorage.mtb=JSON.stringify(save)}catch(e){}}
+function showTab(tab){$('lv').hidden=tab!=='play';$('modeSelect').hidden=tab!=='play';$('hint').hidden=tab!=='play';$('garage').hidden=tab!=='garage';$('challengePanel').hidden=tab!=='challenges';['Play','Garage','Challenges'].forEach(x=>$('tab'+x).classList.toggle('active',tab===x.toLowerCase()));if(tab==='garage')renderGarage();if(tab==='challenges'){$('challengeText').innerHTML=`<p>🏆 Recorde de estrelas: ${(save.s||[]).reduce((a,b)=>a+(b||0),0)} / 120</p><p>⏱ Melhor tempo salvo em ${((save.t||[]).filter(Boolean)).length} fases</p><p>◆ Saldo: ${save.coins||0} moedas</p>`}}
+function menu(){
+ run=false;$('m').hidden=false;$('win').hidden=true;$('lv').innerHTML='';
+ LV.forEach((_,i)=>{const e=document.createElement('button'),lock=i>(save.n||0),st=(save.s||[])[i]||0;e.disabled=lock;e.onclick=()=>start(i);
+ e.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${NM[i]}</span><span style="color:#ffb02e">${'★'.repeat(st)+'☆'.repeat(3-st)}</span><em>${lock?'Bloqueada':'JOGAR'}</em>`;$('lv').append(e)});
+ $('coinStat').textContent='◆ '+(save.coins||0)+' moedas';$('progressStat').textContent=Math.min(40,(save.n||0)+1)+' / 40 fases';showTab('play');
+}
+$('tabPlay').onclick=()=>showTab('play');$('tabGarage').onclick=()=>showTab('garage');$('tabChallenges').onclick=()=>showTab('challenges');
+$('prevBike').onclick=()=>{save.bike=Math.max(0,(save.bike||0)-1);renderGarage()};$('nextBike').onclick=()=>{save.bike=Math.min(BIKES.length-1,(save.bike||0)+1);renderGarage()};
+$('challengePlay').onclick=()=>start(Math.min(save.n||0,39));
+document.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>{mode=e.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===e));$('hint').textContent=mode==='career'?'Explore as 40 fases e desbloqueie novas trilhas.':mode==='time'?'Termine cada trilha o mais rápido possível e bata seus recordes.':'Dificuldade elevada: saltos maiores e percursos mais técnicos.'});
+
+function line(c,wd,...p){X.strokeStyle=c;X.lineWidth=wd;X.beginPath();p.forEach((q,i)=>i?X.lineTo(...q):X.moveTo(...q));X.stroke()}
+function dot(x,y,r,c){X.fillStyle=c;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
+// céu: manhã, pôr do sol, anoitecer
+const SKY=[['#9fe4fa','#e9f4df','#eebfd0'],['#5b5f9e','#f08a72','#ffd08a'],['#141a44','#52407a','#d9789a']];
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const mix=(p,q,t)=>{const a=hex(p),b=hex(q);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const DARK='#0a1730';
+let roll=0;
+const FOREST_LEVELS=new Set([7,13,20,24,30,33,34]);
+function draw(){
+ const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;
+ if(cv.width!=(W*d|0)||cv.height!=(H*d|0)){cv.width=W*d;cv.height=H*d}
+ X.setTransform(d,0,0,d,0,0);
+ const t=clock/22,n=(t|0)%3,f=Math.max(0,(t%1)*2-1),col=SKY[n].map((c,i)=>mix(c,SKY[(n+1)%3][i],f));
+ const sky=X.createLinearGradient(0,0,0,H*.75);col.forEach((c,i)=>sky.addColorStop(i/2,c));X.fillStyle=sky;X.fillRect(0,0,W,H);
+ const sc=w?w[0].x:0;
+ // Cenários separados: montanhas nas trilhas abertas; floresta somente em fases selecionadas.
+ const forestRoute=FOREST_LEVELS.has(cur),forestStart=1050,inForest=forestRoute&&sc>=forestStart;
+ dot(W*.14,H*.33,34,'#ffffff22');dot(W*.14,H*.33,16,'#fffbe6');
+ if(!inForest){
+  // Fundo ORIGINAL de serras do jogo: silhuetas contínuas e recortadas.
+  // Mantém as montanhas onduladas da primeira versão, sem árvores misturadas.
+  for(let layer=0;layer<3;layer++){
+   const par=.08+layer*.1,base=H*(.54+layer*.1);
+   X.fillStyle=mix(col[2],DARK,.25+layer*.2);X.beginPath();X.moveTo(0,H);
+   for(let px=0;px<=W+6;px+=4){
+    const u=px+sc*par+layer*500;
+    const ridge=Math.abs((u%13)-6.5)*(1+layer*.6)*(1+Math.sin((u/13|0)*7.3)*.5);
+    X.lineTo(px,base+Math.sin(u/130)*30+Math.sin(u/47)*11+ridge);
+   }
+   X.lineTo(W,H);X.closePath();X.fill();
+  }
+ }else{
+  // Floresta fechada: árvores e copas ocupam o fundo inteiro; nenhuma montanha aparece.
+  for(let layer=0;layer<3;layer++){
+   const spacing=76+layer*42,par=.24+layer*.13,off=(sc*par)%spacing;
+   for(let tx=-spacing;tx<W+spacing;tx+=spacing){
+    const xx=tx-off,base=H*(.78+layer*.045),seed=Math.floor((tx+off+sc*par)/spacing),ht=145+Math.abs((seed*37+layer*19)%95);
+    X.fillStyle=['#183c31','#102d27','#081e1b'][layer];
+    X.fillRect(xx-7,base-ht*.28,14,ht*.78);
+    X.beginPath();X.moveTo(xx,base-ht);X.lineTo(xx-ht*.43,base-ht*.42);X.lineTo(xx-ht*.23,base-ht*.45);X.lineTo(xx-ht*.5,base-ht*.05);X.lineTo(xx+ht*.5,base-ht*.05);X.lineTo(xx+ht*.23,base-ht*.45);X.lineTo(xx+ht*.43,base-ht*.42);X.closePath();X.fill();
+   }
+  }
+  X.fillStyle='#0b241f55';X.fillRect(0,0,W,H);
+ }
+ // Placa de entrada aparece antes da transição; depois dela o cenário vira somente floresta.
+ if(forestRoute&&sc>420&&sc<forestStart+220){
+  const sx=W*.72-(sc-420)*.52,sy=H*.56;
+  if(sx>-170&&sx<W+30){
+   X.fillStyle='#49311f';X.fillRect(sx-4,sy,8,H*.20);
+   X.fillStyle='#f4e7c5';X.strokeStyle='#382719';X.lineWidth=4;X.fillRect(sx-92,sy-46,184,46);X.strokeRect(sx-92,sy-46,184,46);
+   X.fillStyle='#263c2c';X.font='900 12px system-ui,sans-serif';X.textAlign='center';X.fillText('ENTRADA DA',sx,sy-28);X.fillText('FLORESTA',sx,sy-12);
+   X.textAlign='start';
+  }
+ }
+ if(!w)return;
+ const [a,b]=w,s=Math.min(W/700,H/500),cx=a.x-W/s*.3,cy=Math.min(a.y,0)-H/s*.55;
+ X.setTransform(d*s,0,0,d*s,-cx*d*s,-cy*d*s);X.lineCap=X.lineJoin='round';
+ X.fillStyle=mix(col[1],DARK,.55);X.fillRect(cx,45,W/s,H/s+600);
+ for(let k=0;k<5;k++)line('#ffffff44',2,[cx+((k*170-cx*1.3)%900+900)%900,56+k*9],[cx+((k*170-cx*1.3)%900+900)%900+30,56+k*9]);
+ for(const q of S){
+  if(q.c<cx||q.a>cx+W/s)continue;
+  if(q.sw){X.fillStyle=DARK;X.beginPath();X.moveTo(q.a+100,0);X.lineTo(q.a+120,-33);X.lineTo(q.a+140,0);X.fill();line(DARK,13,[q.a,q.b+6],[q.c,q.d+6]);line('#c98a5a',2,[q.a,q.b],[q.c,q.d])}
+  else if(q.br){line('#5b3827',12,[q.a,q.b+4],[q.c-4,q.d+4]);line('#d49a5d',3,[q.a,q.b],[q.c-4,q.d]);for(let bx=q.a+8;bx<q.c-5;bx+=24){line('#f0bd78',3,[bx,q.b+1],[bx+8,q.d+1]);line('#5b3827',3,[bx,q.b-2],[bx,q.b-22]);line('#5b3827',3,[bx,q.b-22],[bx+24,q.d-22])}}
+  else{X.fillStyle=q.mud?'#493326':DARK;X.beginPath();X.moveTo(q.a,q.b);X.lineTo(q.c+1,q.d);X.lineTo(q.c+1,900);X.lineTo(q.a,900);X.fill();line(q.mud?'#69452f':DARK,q.mud?6:4,[q.a,q.b],[q.c,q.d]);
+   if(q.mud){line('#8a603e',2,[q.a+2,q.b+4],[q.c-2,q.d+4]);}
+   if(q.root){line('#7b5636',5,[q.a,q.b-2],[q.c,q.d-2]);line('#b18450',2,[q.a+2,q.b-4],[q.c-2,q.d-4]);}
+   for(let x=q.a;x<q.c;x+=7){const y=q.b+(q.d-q.b)*(x-q.a)/(q.c-q.a);line(q.mud?'#513725':DARK,2,[x,y],[x+2,y-5])}}
+ }
+ for(const r of ROCK){X.fillStyle=DARK;X.beginPath();X.moveTo(r-18,2);X.lineTo(r-10,-17);X.lineTo(r+3,-23);X.lineTo(r+17,2);X.fill();line('#ffb02e',2,[r-10,-17],[r+3,-23])}
+ X.save();X.translate(150,0);X.transform(1,-.08,0,1,0,0);
+ line('#8a6236',11,[22,0],[22,-200]);line('#a57a47',11,[248,0],[248,-200]);
+ X.fillStyle='#e9ebe6';X.fillRect(0,-232,270,92);
+ for(let k=0;k<3;k++){X.strokeStyle='#8a948f66';X.lineWidth=1;X.beginPath();X.ellipse(12,-226,16+k*9,8+k*5,.4,0,1.7);X.stroke();X.beginPath();X.ellipse(260,-148,14+k*9,10+k*6,-.4,3,4.8);X.stroke()}
+ X.fillStyle='#24403a';X.textAlign='center';X.font='800 17px system-ui,sans-serif';X.fillText('TRAIL RUSH',135,-204);X.font='900 24px system-ui,sans-serif';X.fillText(NM[cur].toUpperCase(),135,-177,246);X.font='700 11px system-ui,sans-serif';X.fillText('PROJETOS FELIPE',135,-152);
+ X.restore();
+ for(const c of CP){line(DARK,3,[c,0],[c,-45]);X.fillStyle=c<=cp?'#ffb02e':'#ffffffaa';X.fillRect(c,-45,20,12)}
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++){X.fillStyle=(i+j)%2?DARK:'#fff';X.fillRect(end+j*8,-90+i*8,8,8)}
+ line(DARK,3,[end,0],[end,-90]);
+ roll+=(a.x-a.px)/R/2;
+ for(const p of w){X.strokeStyle=DARK;X.lineWidth=7;X.beginPath();X.arc(p.x,p.y,R-3,0,7);X.stroke();X.lineWidth=1.5;X.beginPath();X.arc(p.x,p.y,R-8,0,7);X.stroke();for(let k=0;k<3;k++){const t=roll+k*1.047,c=Math.cos(t)*11,n=Math.sin(t)*11;line(DARK,1,[p.x-c,p.y-n],[p.x+c,p.y+n])}dot(p.x,p.y,4,DARK)}
+ X.save();X.translate((a.x+b.x)/2,(a.y+b.y)/2);X.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+ const z=Math.max(-3,Math.min(12,sus)),P=[-4,0];
+ const leg=(o,c)=>{const h=[-14,-43+z],f=[P[0]+9*Math.cos(ped+o),P[1]+9*Math.sin(ped+o)],dx=f[0]-h[0],dy=f[1]-h[1],L=Math.hypot(dx,dy),D=Math.min(49,L),k=Math.sqrt(625-D*D/4),n=[h[0]+dx/2+dy/L*k,h[1]+dy/2-dx/L*k];
+  line(c,14,h,n);line(c,10,n,f);line(c,6,[f[0]-4,f[1]],[f[0]+7,f[1]]);line(c,3,P,f)};
+ leg(Math.PI,'#34486b');
+ // quadro BMX
+ line(BIKES[save.bike||0].color,4,[-29,0],P,[14,-14],[-13,-12],[-29,0]);line(BIKES[save.bike||0].color,5,[-13,-12],P);line(DARK,4,[-13,-12],[-17,-21]);line(DARK,5,[-24,-22],[-11,-21]);
+ line(DARK,6,[29,0],[15,-20]);line(DARK,4,[15,-20],[9,-31],[12,-41+z/2],[17,-41+z/2]);dot(P[0],P[1],6,DARK);
+ leg(0,DARK);
+ // tronco, braço e capacete
+ X.fillStyle=DARK;X.beginPath();[[-22,-42],[-19,-56],[-8,-67],[5,-69],[9,-61],[1,-54],[-6,-39],[-17,-36]].forEach((q,i)=>i?X.lineTo(q[0],q[1]+z):X.moveTo(q[0],q[1]+z));X.fill();
+ line(DARK,9,[2,-63+z],[8,-50+z]);line(DARK,6,[8,-50+z],[13,-41+z/2]);dot(13,-41+z/2,4,DARK);
+ line(DARK,8,[4,-62+z],[9,-69+z]);
+ X.fillStyle=DARK;X.beginPath();X.moveTo(1,-69+z);X.bezierCurveTo(-5,-88+z,10,-95+z,19,-88+z);X.lineTo(33,-80+z);X.lineTo(22,-80+z);X.lineTo(23,-75+z);X.lineTo(28,-69+z);X.lineTo(24,-62+z);X.lineTo(9,-64+z);X.closePath();X.fill();
+ line('#ffffffcc',2.5,[15,-79+z],[21,-78+z]);
+ // Óculos de motocross em perfil lateral 2D: meia lente grande e tira visível.
+ const selectedGoggle=GOGGLES[save.goggles||0].color;
+ const gc=selectedGoggle==='url'?'#ff4d9d':selectedGoggle;
+ // Elástico passa para trás do capacete; não atravessa o rosto como uma linha solta.
+ X.lineCap='round';X.strokeStyle='#101010';X.lineWidth=10;X.beginPath();X.moveTo(5,-79+z);X.lineTo(-10,-82+z);X.stroke();
+ X.strokeStyle=gc;X.lineWidth=6;X.beginPath();X.moveTo(4,-80+z);X.lineTo(-10,-83+z);X.stroke();
+ // Apenas a metade lateral do óculos aparece no side-view, com lente curva e grande.
+ const lens=X.createLinearGradient(9,-89+z,34,-72+z);
+ lens.addColorStop(0,'#f7a4d8');lens.addColorStop(.34,gc);lens.addColorStop(.72,'#55d9ed');lens.addColorStop(1,'#ffd36b');
+ X.fillStyle='#111';X.strokeStyle='#111';X.lineWidth=5;X.beginPath();
+ X.moveTo(7,-88+z);X.quadraticCurveTo(20,-94+z,34,-85+z);
+ X.lineTo(33,-75+z);X.quadraticCurveTo(20,-69+z,8,-77+z);X.closePath();X.fill();
+ X.fillStyle=lens;X.strokeStyle=gc;X.lineWidth=3;X.beginPath();
+ X.moveTo(8,-87+z);X.quadraticCurveTo(20,-92+z,32,-84+z);
+ X.lineTo(31,-76+z);X.quadraticCurveTo(20,-71+z,9,-78+z);X.closePath();X.fill();X.stroke();
+ // Reflexo da lente e pequeno encaixe lateral da armação.
+ X.strokeStyle='#ffffffcc';X.lineWidth=2;X.beginPath();X.moveTo(13,-85+z);X.quadraticCurveTo(20,-88+z,26,-84+z);X.stroke();
+ X.fillStyle='#252525';X.beginPath();X.arc(8,-81+z,3.2,0,Math.PI*2);X.fill();
+ X.restore();
+}
+let AC,mute=false,odo=0;
+function beep(f,t=.1,type='sine',v=.2,to=f){
+ if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;
+ o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+t);
+ g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+t)
+}
+let NB;
+function noise(t,f,v,type='bandpass',at=0){
+ if(!AC||mute)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const c=NB.getChannelData(0);for(let k=0;k<c.length;k++)c[k]=Math.random()*2-1}
+ const o=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain(),n=AC.currentTime+at;o.buffer=NB;q.type=type;q.frequency.value=f;
+ g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(v,n+Math.min(.04,t/4));g.gain.exponentialRampToValueAtTime(.001,n+t);
+ o.connect(q).connect(g).connect(AC.destination);o.start(n,Math.random()*.4);o.stop(n+t)
+}
+const rattle=()=>[0,.035,.08].forEach(d=>noise(.04,3200,.16,'bandpass',d));
+let half=0,roll2=0;
+function tick(){
+ const od=dead,air0=airT,oc=cp;step();
+ if(!od&&dead){falls++;if(w[0].y>40||w[1].y>40){noise(.8,1400,.7,'lowpass');noise(.5,3000,.2,'bandpass',.08)}else{noise(.3,350,1,'lowpass');rattle()}return}
+ if(dead)return;
+ if(air0>20&&!airT){noise(.22,420,Math.min(1,.4+air0/200),'lowpass');beep(85,.14,'sine',.6,35);noise(.3,1800,.12);rattle()}
+ if(cp>oc)beep(880,.15,'sine',.15);
+ const dx=Math.abs(w[0].x-w[0].px);
+ if(K.gas){ped+=dx/55;if((ped/Math.PI|0)!=half){half=ped/Math.PI|0;noise(.24,260,.45,'lowpass');noise(.2,2400,.05);noise(.03,4200,.1,'bandpass',.12)}}
+ else if((roll2+=dx)>16){roll2=0;noise(.018,5500,.2,'highpass')}
+ if(!airT&&dx>.5&&Math.random()<.08)noise(.09,700,.12);
+ if(!run){[0,.12,.24].forEach(d=>noise(.1,2500,.3,'bandpass',d));[523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,.25,'triangle',.25),k*130))}
+}
+addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}});
+let prev=0,acc=0;
+function loop(t){
+ acc+=Math.min(.05,(t-prev)/1000||0);prev=t;
+ while(acc>1/120){if(run)tick();clock+=1/120;acc-=1/120}
+ draw();if(w)$('info').textContent=`${mode==='time'?'⏱ ':mode==='extreme'?'⚡ ':''}Fase ${cur+1}/40   ${Math.max(0,w[0].x/40|0)} m   ${time.toFixed(1)} s`+(dead?'  Caiu!':'');
+ requestAnimationFrame(loop)
+}
+document.querySelectorAll('.c button').forEach(e=>{
+ const set=v=>ev=>{ev.preventDefault();K[e.dataset.k]=v;e.classList.toggle('on',v)};
+ e.onpointerdown=set(true);e.onpointerup=e.onpointercancel=e.onlostpointercapture=set(false);e.oncontextmenu=v=>v.preventDefault()
+});
+const keys={ArrowUp:'up',ArrowDown:'down',ArrowRight:'gas',ArrowLeft:'brake'};
+onkeydown=onkeyup=e=>{if(keys[e.key]){e.preventDefault();K[keys[e.key]]=e.type=='keydown'}};
+$('snd').onclick=()=>{mute=!mute;$('snd').textContent='Som: '+(mute?'não':'sim')};
+$('back').onclick=()=>menu();$('menu').onclick=()=>menu();$('again').onclick=()=>start(cur);$('next').onclick=()=>start(Math.min(39,cur+1));
+menu();requestAnimationFrame(loop);
+</script>
+
+<script id="trail-rush-intro-script">
+(()=>{
+ const intro=document.getElementById('tr-intro');
+ if(!intro)return;
+ const scenes=[...intro.querySelectorAll('.tr-scene')];
+ const progress=intro.querySelector('.tr-progress');
+ const fade=1000, hold=1700, gap=400;
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const show=async scene=>{scene.classList.add('active');await wait(fade+hold);scene.classList.remove('active');await wait(fade+gap);};
+ (async()=>{
+   for(let i=0;i<scenes.length;i++){
+     if(i===scenes.length-1){
+       scenes[i].classList.add('active');
+       progress.style.transition='width 2.8s cubic-bezier(.2,.7,.2,1)';
+       requestAnimationFrame(()=>{progress.style.width='100%'});
+       await wait(3300);
+       scenes[i].classList.remove('active');
+       await wait(fade);
+     }else{await show(scenes[i]);}
+   }
+   intro.classList.add('fade-away');
+   await wait(fade);
+   intro.remove();
+ })();
+})();
+</script>
+</body>
+</html>
